@@ -492,7 +492,7 @@ export function buildShell(app: App, root: HTMLElement) {
     // Electron 32 and later only give a dropped file's path through webUtils.
     for (const f of files) {
       const path = native?.pathForFile?.(f) || (f as any).path || undefined
-      await app.openFile({ name: f.name, path, data: await f.arrayBuffer() })
+      await app.openFile({ name: f.name, path, type: f.type, data: await f.arrayBuffer() })
     }
   })
 
