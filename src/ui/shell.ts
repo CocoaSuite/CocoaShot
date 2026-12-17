@@ -254,31 +254,48 @@ export function buildShell(app: App, root: HTMLElement) {
   compact.addEventListener('change', () => { if (compact.matches) for (const p of panels) p.set(true) })
   const arrange = () => {
     const touch = touchWorkspace()
-    const st = touch ? 'classic' : app.settings.uiStyle || 'classic'
+    const st = app.settings.uiStyle || 'classic'
     const r = document.documentElement
     for (const c of ['ui-classic', 'ui-ps', 'ui-sai']) r.classList.toggle(c, c === 'ui-' + st)
     r.classList.toggle('touch-workspace', touch)
     root.innerHTML = ''
     mid.innerHTML = ''; left.innerHTML = ''; right.innerHTML = ''; center.innerHTML = ''; col1.innerHTML = ''; col2.innerHTML = ''
     if (touch) {
-      center.append(docTabs, desk)
-      mobileTools.content.replaceChildren(toolsHead, tools)
-      mobileLayers.content.replaceChildren(layersBox)
-      mobileProps.content.replaceChildren(tabs, insp)
+      // Document tabs and contextual actions have their own rows, outside the floating-panel bounds.
+      center.append(desk)
+      if (st === 'ps') {
+        mobileTools.content.replaceChildren(strip)
+        mobileLayers.content.replaceChildren(layersBox)
+        mobileProps.content.replaceChildren(dock, tabs, insp)
+      } else if (st === 'sai') {
+        mobileTools.content.replaceChildren(scol, stiles, ssizes)
+        mobileLayers.content.replaceChildren(nav, layersBox)
+        mobileProps.content.replaceChildren(tabs, insp)
+      } else {
+        mobileTools.content.replaceChildren(toolsHead, tools)
+        mobileLayers.content.replaceChildren(layersBox)
+        mobileProps.content.replaceChildren(tabs, insp)
+      }
       mid.append(center, mobileTools.panel, mobileLayers.panel, mobileProps.panel, mobileTools.tab, mobileLayers.tab, mobileProps.tab, mobileTools.edge, mobileLayers.edge, mobileProps.edge)
-      root.append(top, mid, foot)
+      root.append(top)
+      if (st === 'ps') root.append(opts)
+      if (st === 'sai') root.append(sbar)
+      root.append(docTabs, mid, float, foot)
     } else if (st === 'ps') {
+      desk.append(float)
       center.append(docTabs, desk)
       right.append(tabs, insp, layersBox)
       mid.append(strip, center, g2, dock, right)
       root.append(top, opts, mid, foot)
     } else if (st === 'sai') {
+      desk.append(float)
       center.append(desk, docTabs)
       col1.append(nav, layersBox)
       col2.append(scol, stiles, h('div', { class: 'pnl grow' }, tabs, insp, ssizes))
       mid.append(col1, col2, center)
       root.append(top, sbar, mid, foot)
     } else {
+      desk.append(float)
       center.append(docTabs, desk)
       left.append(toolsHead, tools, layersBox)
       right.append(tabs, insp)
@@ -294,7 +311,7 @@ export function buildShell(app: App, root: HTMLElement) {
   const renderTabs = () => {
     docTabs.innerHTML = ''
     const st = app.settings.uiStyle || 'classic'
-    docTabs.hidden = !(app.docs.length > 1 || (st !== 'classic' && app.docs.length > 0))
+    docTabs.hidden = !(app.docs.length > 1 || ((touchWorkspace() || st !== 'classic') && app.docs.length > 0))
     for (const d of app.docs) {
       const on = d === app.doc
       const b = h('div', { class: 'dtab' + (on ? ' on' : ''), role: 'tab', 'aria-selected': on ? 'true' : 'false', onclick: () => app.activate(d), title: d.name },

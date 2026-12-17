@@ -107,7 +107,7 @@ export function psStrip(app: App, run: Record<string, () => void>) {
   const openFly = (s: string[], anchor: HTMLElement) => {
     closeFly()
     const r = anchor.getBoundingClientRect()
-    fly = h('div', { class: 'fly', style: { left: r.right + 6 + 'px', top: r.top + 'px' } },
+    fly = h('div', { class: 'fly', style: { left: Math.max(8, Math.min(innerWidth - 246, r.right + 6)) + 'px', top: Math.max(8, Math.min(r.top, innerHeight - Math.min(420, s.length * 40 + 16) - 8)) + 'px', maxHeight: 'calc(100dvh - 16px)', overflowY: 'auto' } },
       s.map(id => { const t = app.tools.get(id)!; return h('button', { class: id === app.toolId ? 'on' : '', onclick: () => { closeFly(); app.setTool(id) } }, h('span', { class: 'mk' }, id === app.toolId ? '■' : ''), icon(t.icon), h('span', { class: 'sp' }, t.label), h('span', { class: 'mute' }, shortcutOf(app, id))) }))
     document.body.appendChild(fly)
   }
@@ -127,7 +127,8 @@ export function psStrip(app: App, run: Record<string, () => void>) {
       let hold = 0
       b.addEventListener('pointerdown', e => { if (e.button === 0 && s.length > 1) hold = window.setTimeout(() => { hold = -1; openFly(s, b) }, 380) })
       b.addEventListener('pointerup', () => { if (hold === -1) { hold = 0; return } clearTimeout(hold); hold = 0; app.setTool(face) })
-      b.addEventListener('pointerleave', () => { if (hold > 0) clearTimeout(hold) })
+      b.addEventListener('pointerleave', () => { if (hold > 0) { clearTimeout(hold); hold = 0 } })
+      b.addEventListener('pointercancel', () => { clearTimeout(hold); hold = 0 })
       b.addEventListener('contextmenu', e => { e.preventDefault(); clearTimeout(hold); if (s.length > 1) openFly(s, b) })
       grid.append(b)
     }
