@@ -8,6 +8,7 @@ import { cancelJobs } from './core/jobs'
 import { Viewport } from './view/viewport'
 import { native, downloadLocal, pickLocal, OpenedFile } from './native'
 import { cancelAI } from './core/web-ai'
+import { storeRecent, readRecent } from './core/recent-projects'
 import { confirmBox, toast } from './ui/dom'
 import type { Tool } from './tools/types'
 import { tr, trMessage, type LangPref } from './i18n'
@@ -250,6 +251,7 @@ export class App extends Emitter {
         const d = await loadProject(f.data, f.name)
         d.projectPath = f.path || null
         this.setDoc(d)
+        if (!native) await this.rememberProject(d, f.data)
       } else if (IMAGE_EXT.test(f.name) || f.type?.startsWith('image/')) {
         const r = await decodeImage(f.name, f.data, f.type)
         let c = r.canvas
@@ -284,11 +286,11 @@ export class App extends Emitter {
     } finally { this.idle() }
   }
 
-  thumb() {
-    if (!this.doc) return undefined
-    const s = fitSize(this.doc.w, this.doc.h, 96)
+  thumb(doc = this.doc) {
+    if (!doc) return undefined
+    const s = fitSize(doc.w, doc.h, 192)
     const c = canvas(s.w, s.h)
-    ctx2d(c).drawImage(flatten(this.doc), 0, 0, s.w, s.h)
+    ctx2d(c).drawImage(flatten(doc), 0, 0, s.w, s.h)
     return c.toDataURL('image/jpeg', 0.7)
   }
 
@@ -362,6 +364,28 @@ export class App extends Emitter {
     } catch (e: any) { toast(e.message || tr('Could not copy to the clipboard'), { err: true }) }
   }
 
+  private async rememberProject(doc:Doc,data:Uint8Array|ArrayBuffer) {
+    try {
+      await storeRecent({id:doc.rid,name:doc.name,at:Date.now(),layers:doc.layers.length,w:doc.w,h:doc.h,thumb:this.thumb(doc)},data)
+      this.emit('recent')
+    } catch { toast('Could not keep a browser copy. Keep your downloaded project file.', {err:true}) }
+  }
+
+  async reopenRecent(id:string,name:string) {
+    const open=this.docs.find(d=>d.rid===id)
+    if(open){this.activate(open);return true}
+    if(this.job){this.waitToast();return false}
+    try {
+      this.busy(tr('Opening {0}',name))
+      const bytes=await readRecent(id)
+      if(!bytes)throw Error('This local project is no longer available.')
+      const doc=await loadProject(bytes,name+'.cocoashot')
+      doc.rid=id;doc.modified=false;this.setDoc(doc)
+      return true
+    }catch(e:any){toast(e.message||tr('Could not open the file'),{err:true});return false}
+    finally{this.idle()}
+  }
+
   async saveProject(as = false): Promise<boolean> {
     if (!this.doc) return false
     if (this.job) { this.waitToast(); return false }
@@ -379,7 +403,7 @@ export class App extends Emitter {
         doc.name = p.split(/[\\/]/).pop()!.replace(/\.cocoashot$/i, '')
         native.addRecent({ name: doc.name + '.cocoashot', path: p, at: Date.now(), thumb: this.thumb() })
         native.clearRecovery(doc.rid)
-      } else downloadLocal(name, data)
+      } else { downloadLocal(name, data); await this.rememberProject(doc,data) }
       doc.modified = false
       this.hists.get(doc)?.markClean()
       this.saved.set(doc, Date.now())

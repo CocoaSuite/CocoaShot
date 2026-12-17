@@ -9,14 +9,13 @@ import { actionsDialog } from './actions'
 import { stopRecording } from '../core/actions'
 import { ACTIONS, comboOf, fmtCombo } from './keys'
 import { Viewport } from '../view/viewport'
-import { native, RecentItem } from '../native'
+import { native } from '../native'
 import { applySelection, deletePixels, invert, selectAll } from '../tools/select'
 import { rotate90, flip } from '../core/transform'
 import { snapshot } from '../core/doc'
 import { blackToAlpha } from '../core/px'
 import { alphaOf, getData, putData } from '../core/util'
 import { touch } from '../core/compose'
-import { loadProject } from '../core/io'
 import { flattenDoc } from '../core/actions'
 import { jobBox } from '../tools/common'
 import { groupKey, noteTool, psDock, psOptions, psStrip, saiBar, saiColor, saiNavigator, saiSizes, saiTools } from './styles'
@@ -25,6 +24,7 @@ import { flipChosen } from '../tools/multi'
 import { tr, tn, tx } from '../i18n'
 import { floatingPanel, touchWorkspace, touchQuery } from './touch'
 import '../styles/touch.css'
+import { welcomeScreen } from './welcome'
 
 export function buildShell(app: App, root: HTMLElement) {
   const run: Record<string, () => void> = {
@@ -198,8 +198,8 @@ export function buildShell(app: App, root: HTMLElement) {
   }
   app.on('recording', renderRec)
   const top = h('header', { id: 'top' },
-    h('div', { class: 'brand' }, logo(), h('span', { 'data-fit': 7 }, 'CocoaShot')),
-    menu(tr('File'), () => [[tr('New image'), 'newImage', 'plus'], [tr('Open image'), 'open', 'open'], [tr('Open project'), 'openProject', 'folder'], [tr('New image from clipboard'), 'newPaste', 'image'], '-', [tr('Save project'), 'save', 'save'], [tr('Save project as'), 'saveAs'], [tr('Export image'), 'export', 'download'], '-', [app.recording ? tr('Stop recording') : tr('Actions'), app.recording ? 'stopRec' : 'actions', 'actions'], '-', [tr('Close image'), 'close', 'x']]),
+    h('div', { class: 'brand', role:'button', tabIndex:0, onclick:()=>run.welcome?.(), onkeydown:(e:KeyboardEvent)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();run.welcome?.()}} }, logo(), h('span', { 'data-fit': 7 }, 'CocoaShot')),
+    menu(tr('File'), () => [['Welcome', 'welcome'], '-', [tr('New image'), 'newImage', 'plus'], [tr('Open image'), 'open', 'open'], [tr('Open project'), 'openProject', 'folder'], [tr('New image from clipboard'), 'newPaste', 'image'], '-', [tr('Save project'), 'save', 'save'], [tr('Save project as'), 'saveAs'], [tr('Export image'), 'export', 'download'], '-', [app.recording ? tr('Stop recording') : tr('Actions'), app.recording ? 'stopRec' : 'actions', 'actions'], '-', [tr('Close image'), 'close', 'x']]),
     menu(tr('Edit'), [[tr('Undo'), 'undo', 'undo'], [tr('Redo'), 'redo', 'redo'], '-', [tr('Cut'), 'cut', 'cut'], [tr('Copy'), 'copy', 'copy'], [tr('Paste as layer'), 'paste'], [tr('Paste as new image'), 'newPaste', 'image'], [tr('Delete'), 'delete', 'trash'], '-', [tr('Select all'), 'selectAll'], [tr('Deselect'), 'deselect'], [tr('Invert selection'), 'invert'], '-', [tr('Settings'), 'settings', 'gear']]),
     menu(tr('Image'), [[tr('Resize'), 'resize', 'resize'], [tr('Crop to selection'), 'cropSel', 'crop'], [tr('Expand canvas'), 'expand', 'expand'], [tr('Redact'), 'redact', 'redact'], [tr('Free transform'), 'transform', 'transform'], [tr('Distort'), 'distort'], [tr('Warp'), 'warp'], '-', [tr('Rotate left'), 'rotl', 'rotl'], [tr('Rotate right'), 'rotr', 'rotr'], [tr('Flip image horizontally'), 'fliph', 'fliph'], [tr('Flip image vertically'), 'flipv', 'flipv'], '-', [tr('Flatten image'), 'flattenImg', 'layers']]),
     menu(tr('Layer'), [[tr('New layer'), 'newLayer', 'plus'], [tr('New folder'), 'newFolder', 'folder'], [tr('New adjustment layer'), 'newAdjust', 'sliders'], [tr('Duplicate layer'), 'dupLayer', 'copy'], [tr('Delete layer'), 'delLayer', 'trash'], '-', [tr('Merge down'), 'mergeDown'], [tr('Merge visible'), 'mergeVisible'], [tr('Put in folder'), 'groupLayer'], [tr('Remove folder, keep layers'), 'ungroup'], '-', [tr('Add mask'), 'addMask', 'mask'], [tr('Mask from selection'), 'maskFromSel'], [tr('Disable or enable mask'), 'toggleMask'], [tr('Invert mask'), 'invertMask'], [tr('Apply mask'), 'applyMask'], [tr('Delete mask'), 'deleteMask'], '-', [tr('Layer effects'), 'effects', 'fx'], [tr('Flip horizontally'), 'flipLayerH', 'fliph'], [tr('Flip vertically'), 'flipLayerV', 'flipv'], [tr('Free transform'), 'transform', 'transform'], [tr('Distort'), 'distort'], [tr('Warp'), 'warp'], [tr('Edit layer alpha'), 'editAlpha', 'alpha'], [tr('Black to transparency'), 'blackToAlpha'], [tr('Levels'), 'levels', 'levels'], [tr('Curves'), 'curves', 'curves'], [tr('Gradient map'), 'gmap', 'gmap'], '-', [tr('Flatten image'), 'flattenImg', 'layers']]),
@@ -389,54 +389,9 @@ export function buildShell(app: App, root: HTMLElement) {
       float.appendChild(h('button', { class: app.view.maskView === v ? 'on' : '', onclick: () => { app.view.maskView = v; app.view.draw(); renderFloat(); renderInsp() } }, t))
   }
 
-  const start = h('div', { class: 'start' })
-  desk.appendChild(start)
-  const renderStart = async () => {
-    start.hidden = !!app.doc
-    if (app.doc) return
-    start.innerHTML = ''
-    const drop = h('div', { class: 'drop', onclick: () => run.open() }, h('div', {}, icon('image', 'i'), h('div', { style: { marginTop: '8px' } }, tr('Drop an image here')), h('div', { class: 'hint', style: { marginTop: '2px' } }, 'PNG, JPG, WEBP, AVIF, HEIC, BMP, TIFF, GIF, PSD, SVG, ICO, TGA')))
-    ;(drop.querySelector('svg') as SVGElement).style.cssText = 'width:22px;height:22px;margin:0 auto;color:var(--mute)'
-    const rec = h('div', { class: 'rec' })
-    const card = h('div', { class: 'card' },
-      h('div', {}, h('h1', logo(), 'CocoaShot'), h('p', { class: 'hint', style: { fontSize: '13.5px', marginTop: '6px' } }, tr('Open an image or start a blank one. Everything stays on this computer.'))),
-      h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } },
-        h('button', { class: 'pri big', onclick: () => run.open() }, tr('Open image')),
-        h('button', { class: 'big', onclick: () => run.newImage() }, tr('New image')),
-        h('button', { class: 'big', onclick: () => run.newPaste() }, tr('Paste from clipboard')),
-        h('button', { class: 'big', onclick: () => run.openProject() }, tr('Open project'))),
-      drop, rec)
-    start.appendChild(card)
-    if (native) {
-      const got = await native.loadRecovery()
-      const items = !got ? [] : got instanceof ArrayBuffer ? [{ id: 'legacy', data: got }] : got
-      if (items.length && !app.doc) {
-        const n = items.length
-        rec.before(h('div', { class: 'job' }, h('div', { class: 'fr' }, h('span', n > 1 ? tr('Unsaved work on {0} images from your last session can be recovered.', n) : tr('Unsaved work from your last session can be recovered.')),
-          h('span', { style: { display: 'flex', gap: '6px' } },
-            h('button', { onclick: () => native!.clearRecovery().then(renderStart) }, tr('Discard')),
-            h('button', { class: 'pri', onclick: async () => {
-              for (const it of items) {
-                try {
-                  const d = await loadProject(it.data, tr('Recovered') + '.cocoashot')
-                  d.modified = true
-                  // Keep the copy on disk until the image is saved or closed, under the same name.
-                  if (it.id !== 'legacy') d.rid = it.id
-                  app.setDoc(d)
-                  if (it.id === 'legacy') native!.saveRecovery(it.data as any, d.rid).then(() => native!.clearRecovery('legacy'))
-                } catch { toast(tr('One recovered image could not be read'), { err: true }) }
-              }
-            } }, n > 1 ? tr('Recover all') : tr('Recover'))))))
-      }
-      const list: RecentItem[] = await native.recent()
-      if (list.length) {
-        rec.appendChild(h('div', { class: 'ph', style: { padding: '0 0 6px' } }, tr('Recent')))
-        for (const r of list.slice(0, 6)) rec.appendChild(h('button', { onclick: async () => { const f = await native!.readPath(r.path); if (f) app.openFile(f); else toast(tr('That file has moved or been deleted')) } },
-          h('span', { class: 'thumb chk', style: { width: '44px', height: '32px' } }, r.thumb ? h('img', { src: r.thumb, style: { maxWidth: '100%', maxHeight: '100%' } }) : icon('image')),
-          h('span', { class: 'sp', style: { textAlign: 'left' } }, r.name), h('span', { class: 'mute', style: { fontSize: '12px' } }, new Date(r.at).toLocaleDateString())))
-      }
-    }
-  }
+  const welcome = welcomeScreen(app, desk, run)
+  run.welcome = welcome.show
+  const renderStart = welcome.sync
 
   const renderFoot = () => {
     foot.innerHTML = ''
@@ -518,7 +473,7 @@ export function buildShell(app: App, root: HTMLElement) {
     }
     e.preventDefault()
     if (id.startsWith('tool:')) { if (app.doc) app.setTool(app.settings.uiStyle === 'ps' ? groupKey(app, id.slice(5)) : id.slice(5)) }
-    else if (app.doc || ['newImage', 'open', 'openProject', 'paste', 'newPaste', 'updates', 'fullscreen', 'panels', 'settings', 'help', 'actions', 'rulers', 'guides', 'snap'].includes(id)) run[id]?.()
+    else if (app.doc || ['welcome', 'newImage', 'open', 'openProject', 'paste', 'newPaste', 'updates', 'fullscreen', 'panels', 'settings', 'help', 'actions', 'rulers', 'guides', 'snap'].includes(id)) run[id]?.()
   })
   addEventListener('keyup', e => { if (e.key === ' ') { app.view.space = false; app.view.updateCursor() } })
   addEventListener('blur', () => { app.view.space = false })

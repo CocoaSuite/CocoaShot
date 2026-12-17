@@ -19,6 +19,9 @@ try {
       await page.addInitScript(() => { localStorage.setItem('cocoashot.settings','{}'); window.createImageBitmap = async () => { throw Error('Simulated bitmap rejection') } })
       await page.goto(url)
       await page.waitForFunction(()=>window.cocoashot)
+      await page.locator('.welcome-card').waitFor()
+      assert.equal(await page.locator('.welcome-brand strong').evaluate(e=>getComputedStyle(e).color),'rgb(138, 167, 217)')
+      await page.waitForFunction(()=>{const img=document.querySelector('.welcome-photo');return img?.complete&&img.naturalWidth>0})
       const png = await page.evaluate(() => {
         const c=document.createElement('canvas');c.width=16;c.height=12
         const x=c.getContext('2d');x.fillStyle='#ff0000';x.fillRect(0,0,16,12)
@@ -30,7 +33,13 @@ try {
       await page.waitForFunction(()=>window.cocoashot.doc?.w===16 && window.cocoashot.doc?.h===12)
       assert.equal(await page.locator('input[type=file]').count(),0)
       assert.equal(await page.evaluate(()=>window.cocoashot.doc.name),'photo')
-      console.log(name + ': attached picker and image decoder fallback passed')
+      console.log(name + ': welcome screen, attached picker and decoder fallback passed')
+      await page.evaluate(()=>window.cocoashot.saveProject())
+      await page.waitForFunction(()=>!window.cocoashot.job)
+      await page.evaluate(()=>window.cocoashot.closeDoc())
+      await page.locator('.welcome-row').filter({hasText:'photo'}).waitFor()
+      await page.locator('.welcome-row').filter({hasText:'photo'}).click()
+      await page.waitForFunction(()=>window.cocoashot.doc?.name==='photo')
       // Use the existing editor rather than a mock. Simulate touch with a real touch-capable context.
       await page.evaluate(()=>{const app=window.cocoashot;window.gestureCounts={undo:0,redo:0};app.undo=()=>window.gestureCounts.undo++;app.redo=()=>window.gestureCounts.redo++})
       const vp=await page.locator('#desk canvas.view').boundingBox()
