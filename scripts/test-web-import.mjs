@@ -21,7 +21,9 @@ try {
       await page.waitForFunction(()=>window.cocoashot)
       await page.locator('.welcome-card').waitFor()
       assert.equal(await page.locator('.welcome-brand strong').evaluate(e=>getComputedStyle(e).color),'rgb(138, 167, 217)')
-      await page.waitForFunction(()=>{const img=document.querySelector('.welcome-photo');return img?.complete&&img.naturalWidth>0})
+      await page.waitForFunction(()=>{const img=document.querySelector('.welcome-photo');return img?.complete&&img.naturalWidth===340&&img.naturalHeight===510})
+      assert.match(await page.locator('.welcome-photo').getAttribute('src'),/welcome-cacao-green\.avif/)
+      assert.match(await page.locator('.welcome-left').evaluate(e=>getComputedStyle(e,'::after').backgroundImage),/0\.98/)
       const png = await page.evaluate(() => {
         const c=document.createElement('canvas');c.width=16;c.height=12
         const x=c.getContext('2d');x.fillStyle='#ff0000';x.fillRect(0,0,16,12)
@@ -89,11 +91,21 @@ try {
         const tab=document.querySelector('#doctabs').getBoundingClientRect()
         return Array.from(document.querySelectorAll('.touch-panel:not(.collapsed),.touch-tab:not([hidden]),.touch-edge:not([hidden])')).filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.height&&tab.left<r.right&&tab.right>r.left&&tab.top<r.bottom&&tab.bottom>r.top}).map(e=>e.className)
       })
+      // Reproduce iPad landscape, including wrapped header and multiple tabs.
+      await page.setViewportSize({width:1024,height:768})
+      await page.evaluate(async png=>{
+        const bytes=Uint8Array.from(atob(png),c=>c.charCodeAt(0))
+        await window.cocoashot.openFile({name:'second.png',type:'image/png',data:bytes.buffer})
+      },png)
+      await page.waitForFunction(()=>window.cocoashot.docs.length===2&&!window.cocoashot.job)
       for(const style of ['ps','sai','classic']){
         await page.evaluate(style=>{const app=window.cocoashot;app.settings.uiStyle=style;app.emit('style')},style)
         await page.waitForFunction(style=>document.documentElement.classList.contains('ui-'+style),style)
         assert.equal(await page.locator('#app > #doctabs').count(),1)
         assert.deepEqual(await overlap(),[])
+        const layout=await page.evaluate(()=>{const tabs=document.querySelector('#doctabs').getBoundingClientRect(),mid=document.querySelector('#mid').getBoundingClientRect(),top=document.querySelector('#top').getBoundingClientRect();return {gap:mid.top-tabs.bottom,headerGap:tabs.top-top.bottom,display:getComputedStyle(document.querySelector('#app')).display}})
+        assert.ok(layout.gap>=-0.5&&layout.headerGap>=-0.5,JSON.stringify(layout))
+        assert.equal(layout.display,'grid')
         if(style==='ps'){assert.equal(await page.locator('#touch-tool-panel #strip').count(),1);assert.equal(await page.locator('#app > #opts').count(),1)}
         if(style==='sai'){assert.equal(await page.locator('#touch-tool-panel .tiles').count(),1);assert.equal(await page.locator('#touch-layer-panel .navbox').count(),1);assert.equal(await page.locator('#app > #saibar').count(),1)}
         if(style==='classic')assert.equal(await page.locator('#touch-tool-panel #tools').count(),1)

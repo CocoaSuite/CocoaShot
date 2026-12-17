@@ -3,8 +3,8 @@
 .welcome-overlay[hidden],.welcome-quick[hidden]{display:none!important}
 .welcome-card{width:min(920px,100%);height:min(550px,calc(100dvh - 60px));min-height:410px;display:grid;grid-template-columns:37.5% minmax(0,1fr);background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 12px 48px #0007}
 .welcome-left{position:relative;display:flex;flex-direction:column;justify-content:space-between;isolation:isolate;min-width:0;padding:27px 26px 23px;color:#f2f2f2;background:#252b24;overflow:auto}
-.welcome-art{position:absolute;inset:0;z-index:-2;display:block}.welcome-photo{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
-.welcome-left::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(to bottom,rgba(0,0,0,.08) 0%,rgba(0,0,0,.12) 25%,rgba(0,0,0,.45) 62%,rgba(0,0,0,.94) 100%);pointer-events:none}
+.welcome-art{position:absolute;inset:0;z-index:-2;display:block}.welcome-photo{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 48%}
+.welcome-left::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(to bottom,rgba(0,0,0,.10) 0%,rgba(0,0,0,.12) 23%,rgba(0,0,0,.48) 46%,rgba(0,0,0,.82) 69%,rgba(0,0,0,.98) 92%,#000 100%);pointer-events:none}
 .welcome-overlay .welcome-brand{font-size:27px;font-weight:600;letter-spacing:-.04em;gap:6px;white-space:nowrap;margin:0;text-shadow:0 1px 5px #0009}
 .welcome-overlay .welcome-brand svg{width:32px;height:36px;flex:none}
 .welcome-brand strong{color:#8AA7D9;font-weight:600}

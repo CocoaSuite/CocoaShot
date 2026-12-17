@@ -1,6 +1,6 @@
 /* Floating iPad/phone shell. All selectors are scoped so Electron retains its existing layouts. */
 .touch-workspace, .touch-workspace body { width:100%; height:100%; overflow:hidden; overscroll-behavior:none; }
-.touch-workspace #app { height:100dvh; display:flex; flex-direction:column; min-height:0; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.touch-workspace #app { height:100dvh; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto auto minmax(0,1fr) auto auto; min-height:0; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 .touch-workspace #top { min-height:48px; flex-wrap:wrap; padding:4px 10px; gap:3px; z-index:40; }
 .touch-workspace #top .mt { min-height:36px; padding:4px 6px; }
 .touch-workspace #top .brand { margin-right:4px; }
@@ -108,4 +108,23 @@
   .touch-workspace.ui-ps .touch-panel.tool-panel { width:64px; }
   .touch-workspace.ui-ps .touch-panel.tool-panel:has(#strip.two) { width:112px; }
   .touch-workspace #doctabs .dtab { min-width:92px; }
+}
+
+/* Explicit grid tracks avoid iPad Safari's flex/absolute layout interactions.
+   Hidden optional rows collapse to zero. The canvas never starts above the tabs. */
+.touch-workspace #app > #top { grid-row:1; grid-column:1; min-width:0; position:relative; }
+.touch-workspace #app > #opts,.touch-workspace #app > #saibar { grid-row:2; grid-column:1; min-width:0; }
+.touch-workspace #app > #doctabs { grid-row:3; grid-column:1; position:relative; z-index:20; align-self:start; height:40px; min-height:40px; }
+.touch-workspace #app > #mid { grid-row:4; grid-column:1; min-height:0; min-width:0; grid-template-rows:minmax(0,1fr); overflow:hidden; isolation:isolate; }
+.touch-workspace #app > .float { grid-row:5; grid-column:1; min-width:0; }
+.touch-workspace #app > #foot { grid-row:6; grid-column:1; min-width:0; }
+.touch-workspace #center { min-height:0; }
+.touch-workspace #desk { min-height:0; }
+.touch-workspace #mid > .touch-panel.tool-panel,.touch-workspace #mid > .touch-panel.layer-panel,
+.touch-workspace #mid > .touch-tab.tool-panel,.touch-workspace #mid > .touch-tab.layer-panel,
+.touch-workspace #mid > .touch-edge.tool-panel,.touch-workspace #mid > .touch-edge.layer-panel { top:16px; }
+.touch-workspace #mid > .touch-panel.layer-panel,.touch-workspace #mid > .touch-edge.layer-panel { height:calc(44% - 22px); }
+@media (max-width:720px) {
+  .touch-workspace #mid > .touch-panel.layer-panel { height:calc(100% - 79px); }
+  .touch-workspace #mid > .touch-edge.layer-panel { height:calc(44% - 4px); }
 }

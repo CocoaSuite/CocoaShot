@@ -25,7 +25,26 @@ buildShell(app, document.getElementById('app')!)
 app.setTool('move')
 // The new welcome screen is the default entry point. The Help menu still offers the existing tour.
 if (!native && import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(console.warn), { once: true })
+  const sw = navigator.serviceWorker
+  let previous = sw.controller
+  let refreshing = false
+  sw.addEventListener('controllerchange', () => {
+    const updated = !!previous && previous !== sw.controller
+    previous = sw.controller
+    // Never reload with an open document or an operation in progress.
+    if (updated && !app.docs.length && !app.job && !refreshing && !document.querySelector('.modal')) {
+      refreshing = true
+      location.reload()
+    }
+  })
+  window.addEventListener('load', async () => {
+    try {
+      const reg = await sw.register('./sw.js', { updateViaCache: 'none' })
+      const check = () => { if (document.visibilityState === 'visible') void reg.update().catch(console.warn) }
+      check()
+      document.addEventListener('visibilitychange', check)
+    } catch(e) { console.warn(e) }
+  }, { once: true })
 }
 if (native && !app.settings.gpu) native.ai('setGpu', { on: false })
 // Tell the app the interface is up (this keeps a code-only update). Sent once the first frame is drawn,

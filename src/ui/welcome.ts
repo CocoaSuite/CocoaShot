@@ -24,7 +24,7 @@ export function welcomeScreen(app:App, desk:HTMLElement, run:Record<string,()=>v
   checkbox.addEventListener('change',()=>{try{localStorage.setItem(KEY,checkbox.checked?'1':'0')}catch{}})
   const manage=h('button',{class:'welcome-link',onclick:()=>{managing=!managing;manage.textContent=managing?'Done':'Manage...';void refresh()}},'Manage...')
   const close=()=>{overlay.hidden=true;quick.hidden=!!app.doc;version++;managing=false;manage.textContent='Manage...'}
-  const picture=h('picture',{class:'welcome-art'},h('source',{type:'image/avif',srcset:import.meta.env.BASE_URL+'welcome-cacao.avif'}),h('img',{class:'welcome-photo',src:import.meta.env.BASE_URL+'welcome-cacao.webp',alt:''}))
+  const picture=h('picture',{class:'welcome-art'},h('img',{class:'welcome-photo',src:import.meta.env.BASE_URL+'welcome-cacao-green.avif',alt:''}))
   const wordmark=h('h1',{class:'welcome-brand'},logo(),h('span','Cocoa',h('strong','Shot')))
   const left=h('div',{class:'welcome-left'},picture,wordmark,h('div',{class:'welcome-actions'},
     h('button',{class:'pri welcome-main',onclick:()=>run.newImage()},'+ New project'),
