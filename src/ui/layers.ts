@@ -6,7 +6,6 @@ import { h, icon, tip, toast } from './dom'
 import { select, slider, toggle } from './controls'
 import { BLENDS } from '../tools/paint'
 import { tr, tx } from '../i18n'
-import { touchWorkspace } from './touch'
 
 const KIND_ICON: Record<string, string> = { text: 'text', shape: 'shape', adjust: 'sliders', outline: 'outline', group: 'folder' }
 
@@ -39,7 +38,7 @@ export function layersPanel(app: App, box: HTMLElement) {
         toggle(tr('Lock layer'), () => a.locked, v => ch(v ? tr('Lock layer') : tr('Unlock layer'), () => { a.locked = v }))) : null)
   }
   const arrange = () => {
-    const st = touchWorkspace() ? 'classic' : app.settings.uiStyle
+    const st = app.settings.uiStyle
     box.innerHTML = ''
     if (st === 'classic') box.append(h('div', { class: 'ph' }, h('span', tr('Layers')), h('span', { style: { display: 'flex', gap: '1px' } }, ...btns())), list, opac)
     else if (st === 'ps') box.append(h('div', { class: 'ph' }, h('span', tr('Layers'))), controls() || '', list, h('div', { class: 'lbar' }, ...btns()))

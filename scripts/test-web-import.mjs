@@ -67,6 +67,24 @@ try {
           assert.equal(await page.locator('#touch-layer-panel').evaluate(e=>e.classList.contains('collapsed')),false)
         }
       }
+      // Each style must use the real corresponding UI and keep tabs out of all panel bounds.
+      const overlap=()=>page.evaluate(()=>{
+        const tab=document.querySelector('#doctabs').getBoundingClientRect()
+        return Array.from(document.querySelectorAll('.touch-panel:not(.collapsed),.touch-tab:not([hidden]),.touch-edge:not([hidden])')).filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.height&&tab.left<r.right&&tab.right>r.left&&tab.top<r.bottom&&tab.bottom>r.top}).map(e=>e.className)
+      })
+      for(const style of ['ps','sai','classic']){
+        await page.evaluate(style=>{const app=window.cocoashot;app.settings.uiStyle=style;app.emit('style')},style)
+        await page.waitForFunction(style=>document.documentElement.classList.contains('ui-'+style),style)
+        assert.equal(await page.locator('#app > #doctabs').count(),1)
+        assert.deepEqual(await overlap(),[])
+        if(style==='ps'){assert.equal(await page.locator('#touch-tool-panel #strip').count(),1);assert.equal(await page.locator('#app > #opts').count(),1)}
+        if(style==='sai'){assert.equal(await page.locator('#touch-tool-panel .tiles').count(),1);assert.equal(await page.locator('#touch-layer-panel .navbox').count(),1);assert.equal(await page.locator('#app > #saibar').count(),1)}
+        if(style==='classic')assert.equal(await page.locator('#touch-tool-panel #tools').count(),1)
+      }
+      await page.setViewportSize({width:390,height:844})
+      await page.waitForTimeout(350)
+      assert.deepEqual(await overlap(),[])
+      await page.setViewportSize({width:1180,height:820})
       await page.locator('#top button[aria-label="Settings"]').click()
       await page.locator('.set nav button').filter({hasText:'AI models'}).click()
       await page.locator('.set section .mrow').filter({hasText:'MODNet'}).waitFor()

@@ -20,7 +20,7 @@ export function floatingPanel(id:string,label:string,glyph:string,direction:-1|1
   }
   set(collapsed)
   let d:{id:number;x:number;y:number;width:number;offset:number;lastX:number;lastT:number;velocity:number;moved:boolean;opening:boolean;source:HTMLElement}|null=null
-  const excluded=(target:EventTarget|null)=>target instanceof Element && !!target.closest('input,select,textarea,label,.sl,.cw,canvas,[contenteditable],[role=slider],.curve,.wheel')
+  const excluded=(target:EventTarget|null)=>target instanceof Element && !!target.closest('input,select,textarea,label,.sl,.cw,canvas,[contenteditable],[role=slider],.curve,.wheel,.ofld,.srow,.szc')
   function start(e:PointerEvent,opening:boolean,source:HTMLElement){
     if(e.button!==0||!e.isPrimary||d||(!opening&&excluded(e.target)))return
     const width=panel.offsetWidth+24
