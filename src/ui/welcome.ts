@@ -54,16 +54,17 @@ export function welcomeScreen(app:App, desk:HTMLElement, run:Record<string,()=>v
     const paths=new Set(app.docs.flatMap(d=>[d.path,d.projectPath]).filter(Boolean))
     recovery.replaceChildren()
     try {
-      if(native){
-        const got=await native.loadRecovery()
+      const desktop=native
+      if(desktop){
+        const got=await desktop.loadRecovery()
         const items=!got?[]:got instanceof ArrayBuffer?[{id:'legacy',data:got}]:got
         if(generation!==version)return
-        if(items.length&&!app.doc)recovery.append(h('div',{class:'welcome-recover'},h('span','Unsaved work can be recovered.'),h('button',{onclick:async()=>{await native.clearRecovery();void refresh()}},tr('Discard')),h('button',{class:'pri',onclick:async()=>{
-          for(const item of items)try{const d=await loadProject(item.data,'Recovered.cocoashot');d.modified=true;if(item.id!=='legacy')d.rid=item.id;app.setDoc(d);if(item.id==='legacy'){await native.saveRecovery(item.data as any,d.rid);await native.clearRecovery('legacy')}}catch{toast(tr('One recovered image could not be read'),{err:true})}
+        if(items.length&&!app.doc)recovery.append(h('div',{class:'welcome-recover'},h('span','Unsaved work can be recovered.'),h('button',{onclick:async()=>{await desktop.clearRecovery();void refresh()}},tr('Discard')),h('button',{class:'pri',onclick:async()=>{
+          for(const item of items)try{const d=await loadProject(item.data,'Recovered.cocoashot');d.modified=true;if(item.id!=='legacy')d.rid=item.id;app.setDoc(d);if(item.id==='legacy'){await desktop.saveRecovery(item.data as any,d.rid);await desktop.clearRecovery('legacy')}}catch{toast(tr('One recovered image could not be read'),{err:true})}
         }},tr('Recover'))))
-        for(const r of await native.recent()){
+        for(const r of await desktop.recent()){
           if(paths.has(r.path)||hiddenPaths().includes(r.path))continue
-          rows.push({id:r.path,name:r.name,meta:stamp(r.at),thumb:r.thumb,activate:async()=>{const f=await native.readPath(r.path);if(f)await app.openFile(f);else toast(tr('That file has moved or been deleted'),{err:true})},remove:()=>{try{localStorage.setItem(HIDDEN,JSON.stringify([...hiddenPaths(),r.path]))}catch{} }})
+          rows.push({id:r.path,name:r.name,meta:stamp(r.at),thumb:r.thumb,activate:async()=>{const f=await desktop.readPath(r.path);if(f)await app.openFile(f);else toast(tr('That file has moved or been deleted'),{err:true})},remove:()=>{try{localStorage.setItem(HIDDEN,JSON.stringify([...hiddenPaths(),r.path]))}catch{} }})
         }
       }else{
         for(const r of await listRecent()){
