@@ -56,7 +56,7 @@ export class Viewport {
     if(!t || t.doc!==this.doc || t.tool!==this.app.toolId || this.app.locked) return
     if(t.count===2) this.app.undo()
     else if(t.count===3) this.app.redo()
-    else { this.down(t.down,false); this.up(t.up) }
+    else { this.down(t.down,false); this.up(t.up,false) }
   }
   private queueTap(down:PointerEvent,up:PointerEvent) {
     const last=this.taps
@@ -335,8 +335,8 @@ export class Viewport {
     this.updateCursor(p)
     this.draw()
   }
-  private up(e: PointerEvent) {
-    if (this.el.hasPointerCapture(e.pointerId)) this.el.releasePointerCapture(e.pointerId)
+  private up(e: PointerEvent, capture = true) {
+    if (capture && this.el.hasPointerCapture(e.pointerId)) this.el.releasePointerCapture(e.pointerId)
     if (this.guideDrag) { this.guideEnd(); return }
     if (this.panning) { this.panning = null; this.updateCursor(); return }
     if (this.splitDrag) { this.splitDrag = false; return }

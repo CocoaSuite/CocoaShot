@@ -30,6 +30,7 @@ function getWorker() {
   return w
 }
 export function webAI(op:string, args:any = {}, progress?:(p:any)=>void):Promise<any> {
+  if (op === 'removeBg' || op === 'faces' || ((op === 'download' || op === 'remove') && args.key !== 'sam') || (op === 'remove' && args.key === 'sam')) samCache.key = ''
   const request = ++id
   return new Promise((resolve,reject) => {
     pending.set(request,{resolve,reject,progress})
