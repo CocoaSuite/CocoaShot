@@ -1,5 +1,6 @@
 import type { App } from '../app'
-import { native } from '../native'
+import { aiCall } from '../core/web-ai'
+export { samCache } from '../core/ai-cache'
 import { confirmBox, h, icon, tip } from '../ui/dom'
 import { colorWheel } from '../ui/color'
 import { slider, toggle } from '../ui/controls'
@@ -8,28 +9,25 @@ import type { BrushOpts } from '../core/brush'
 import type { Viewport } from '../view/viewport'
 import { tr, trMessage, num } from '../i18n'
 
-/** Which image the AI engine's object-selection cache was built from (one cache for the whole app). */
-export const samCache = { key: '' }
 
 export const mb = (n: number) => (n >= 1e9 ? tr('{0} GB', num(n / 1e9, 1)) : tr('{0} MB', Math.max(1, Math.round(n / 1e6))))
 
 export async function ai(app: App, op: string, args: any, progress: (p: number | null, d?: string) => void): Promise<any> {
-  if (!native) throw new Error(tr('AI tools run in the CocoaShot desktop app'))
   const prog = (p: any) => { if (p.total) progress(p.loaded / p.total, p.file ? tr('Downloading {0}', mb(p.total)) : '') }
   try {
-    return await native.ai(op, args, prog)
+    return await aiCall(op, args, prog)
   } catch (e: any) {
     const m = /MODEL_MISSING:(\w+)/.exec(e.message)
     if (!m) throw e
-    const st = await native.ai('status')
+    const st = await aiCall('status')
     const info = st[m[1]]
     const ok = await confirmBox(tr('Download {0}?', info.name),
       tr('{0}. This is a one-time {1} download ({2} licence). After that it runs entirely on this computer and your images are never uploaded.', trMessage(info.use), mb(info.size), info.license), tr('Download'))
     if (ok !== 'yes') throw new Error('Cancelled')
     progress(0, tr('Downloading {0}', info.name))
-    await native.ai('download', { key: m[1] }, p => p.total && progress(p.loaded / p.total, tr('Downloading {0}', info.name)))
+    await aiCall('download', { key: m[1] }, p => p.total && progress(p.loaded / p.total, tr('Downloading {0}', info.name)))
     progress(null, '')
-    return await native.ai(op, args, prog)
+    return await aiCall(op, args, prog)
   }
 }
 

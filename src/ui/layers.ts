@@ -131,11 +131,12 @@ export function layersPanel(app: App, box: HTMLElement) {
         if (doc.picked.size) { doc.picked.clear(); app.emit('layers') }
         if (doc.activeId !== l.id) { doc.activeId = l.id; app.emit('layers'); app.emit('active') }
         dragId = l.id
-        const y0 = e.clientY
+        const y0 = e.clientY, x0 = e.clientX, pointer = e.pointerId
         let moved = false, ln: HTMLElement | null = null, into: HTMLElement | null = null
         let drop: { ref: string | null; where: 'above' | 'below' | 'into' } | null = null
         const mv = (ev: PointerEvent) => {
-          if (!moved && Math.abs(ev.clientY - y0) < 5) return
+          if (ev.pointerId !== pointer) return
+          if (!moved && (Math.abs(ev.clientY-y0)<5 || Math.abs(ev.clientY-y0)<Math.abs(ev.clientX-x0))) return
           moved = true
           const rows = [...list.querySelectorAll('.lr')] as HTMLElement[]
           into?.classList.remove('dropin'); into = null
@@ -162,8 +163,10 @@ export function layersPanel(app: App, box: HTMLElement) {
           ln.style.left = 6 + target.depth * 14 + 'px'
           ln.style.top = (where === 'above' ? rr.top : rr.bottom) - lb.top + list.scrollTop - 1 + 'px'
         }
-        const upf = () => {
-          removeEventListener('pointermove', mv); removeEventListener('pointerup', upf)
+        const upf = (ev: PointerEvent) => {
+          if(ev.pointerId!==pointer)return
+          removeEventListener('pointermove', mv); removeEventListener('pointerup', upf); removeEventListener('pointercancel',upf)
+          if(ev.type==='pointercancel') moved=false
           ln?.remove(); into?.classList.remove('dropin')
           if (moved && drop && dragId && drop.ref !== dragId) {
             const id = dragId, d = drop
@@ -177,7 +180,7 @@ export function layersPanel(app: App, box: HTMLElement) {
           }
           dragId = null
         }
-        addEventListener('pointermove', mv); addEventListener('pointerup', upf)
+        addEventListener('pointermove', mv); addEventListener('pointerup', upf); addEventListener('pointercancel',upf)
       })
       list.appendChild(row)
     }

@@ -7,6 +7,7 @@ import { alphaOf } from '../core/util'
 import { job } from '../core/jobs'
 import { canvas, ctx2d, getData, putData, mkID } from '../core/util'
 import { native, downloadLocal, isMac } from '../native'
+import { aiCall } from '../core/web-ai'
 import { confirmBox, h, icon, logo, modal, toast } from './dom'
 import { hint, sec, seg, select, slider, toggle, numField } from './controls'
 import { mb } from '../tools/common'
@@ -17,7 +18,7 @@ import { onboard } from './onboard'
 import { lang, LANGS, systemLang, tr, trMessage, tx, type LangPref } from '../i18n'
 
 
-export const BG_MODELS: ['isnet' | 'birefnet' | 'modnet', string][] = [['isnet', tr('ISNet, general')], ['birefnet', tr('BiRefNet, maximum detail')], ['modnet', tr('MODNet, fast, for people')]]
+export const BG_MODELS: ['isnet' | 'birefnet' | 'modnet', string][] = native ? [['isnet', tr('ISNet, general')], ['birefnet', tr('BiRefNet, maximum detail')], ['modnet', tr('MODNet, fast, for people')]] : [['modnet', tr('MODNet, fast, for people')]]
 
 export function exportDialog(app: App) {
   const doc = app.doc
@@ -207,11 +208,12 @@ export function settingsDialog(app: App, page = 'general') {
         h('button', { onclick: async () => { const f = await native!.pickFolder(app.settings.exportFolder); if (f) { app.settings.exportFolder = f; app.saveSettings(); show('export') } } }, tr('Change')))
     ]],
     ['ai', tr('AI models'), () => {
-      const list = h('div', {}, h('p', { class: 'hint' }, native ? tr('Loading') : tr('AI tools are available in the desktop app.')))
+      const list = h('div', {}, h('p', { class: 'hint' }, tr('Loading')))
       const size = h('span', { class: 'hint' })
-      if (native) {
-        native.modelsSize().then(s => (size.textContent = tr('Using {0} on disk', mb(s))))
-        native.ai('status').then((st: any) => {
+      {
+        if (native) native.modelsSize().then(s => (size.textContent = tr('Using {0} on disk', mb(s))))
+        aiCall('status').then((st: any) => {
+          if (!native) size.textContent = tr('Using {0} on disk', mb(Object.values(st).reduce((n: number,m:any)=>n+(m.installed?m.size:0),0)))
           list.innerHTML = ''
           for (const k of Object.keys(st)) {
             const m = st[k]
@@ -220,20 +222,20 @@ export function settingsDialog(app: App, page = 'general') {
               class: m.installed ? 'danger' : '', onclick: async () => {
                 b.disabled = true
                 try {
-                  if (m.installed) await native!.ai('remove', { key: k })
-                  else { prog.hidden = false; await native!.ai('download', { key: k }, p => p.total && ((prog.firstChild as HTMLElement).style.width = (p.loaded / p.total) * 100 + '%')) }
+                  if (m.installed) await aiCall('remove', { key: k })
+                  else { prog.hidden = false; await aiCall('download', { key: k }, p => p.total && ((prog.firstChild as HTMLElement).style.width = (p.loaded / p.total) * 100 + '%')) }
                 } catch (e: any) { toast(e.message, { err: true }) }
                 show('ai')
               }
             }, m.installed ? tr('Delete') : tr('Download'))
             list.appendChild(h('div', { class: 'mrow' }, h('div', { class: 'grow' }, h('b', m.name), h('div', { class: 'hint' }, `${trMessage(m.use)}. ${mb(m.size)}, ${m.license}.`), prog), m.installed && h('span', { class: 'mute' }, icon('check')), b))
           }
-        })
+        }).catch(e => { list.textContent = e.message || String(e) })
       }
       return [
-        toggle(tr('Use the graphics card when available'), () => app.settings.gpu, v => { app.settings.gpu = v; app.saveSettings(); native?.ai('setGpu', { on: v }) }),
+        native && toggle(tr('Use the graphics card when available'), () => app.settings.gpu, v => { app.settings.gpu = v; app.saveSettings(); native?.ai('setGpu', { on: v }) }),
         select(tr('Background model'), BG_MODELS, () => app.settings.bgModel, v => { app.settings.bgModel = v; app.saveSettings() }),
-        hint(tr('Models run on this computer. They are downloaded once, from huggingface.co or github.com, the first time a tool needs them. Images are never uploaded.')),
+        hint(native ? tr('Models run on this computer. They are downloaded once, from huggingface.co or github.com, the first time a tool needs them. Images are never uploaded.') : 'Browser models run locally in a separate worker using WebAssembly. Download once, then use offline while the browser retains the model. MODNet is intended for portraits.'),
         list,
         h('div', { class: 'fr' }, size, h('span', { class: 'sp' }), native && h('button', { onclick: () => native!.modelsFolder() }, icon('folder'), tr('Open models folder')))
       ]

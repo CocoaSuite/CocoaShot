@@ -1,8 +1,13 @@
-import { readdir, readFile, writeFile, copyFile } from 'node:fs/promises'
+import { readdir, readFile, writeFile, copyFile, mkdir } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 
 await copyFile('build/icon.png', 'dist/apple-touch-icon.png')
+// Match the exact installed ONNX Runtime version. Local runtime binaries work offline.
+await mkdir('dist/ort', { recursive: true })
+for (const file of await readdir('node_modules/onnxruntime-web/dist')) {
+  if (/^ort-wasm-simd-threaded(?:\.jsep)?\.(?:wasm|mjs)$/.test(file)) await copyFile('node_modules/onnxruntime-web/dist/'+file,'dist/ort/'+file)
+}
 async function walk(dir, base = '') {
   const result = []
   for (const entry of await readdir(dir, { withFileTypes: true })) {

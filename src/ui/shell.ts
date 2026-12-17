@@ -265,7 +265,7 @@ export function buildShell(app: App, root: HTMLElement) {
       mobileTools.content.replaceChildren(toolsHead, tools)
       mobileLayers.content.replaceChildren(layersBox)
       mobileProps.content.replaceChildren(tabs, insp)
-      mid.append(center, mobileTools.panel, mobileLayers.panel, mobileProps.panel, mobileTools.tab, mobileLayers.tab, mobileProps.tab)
+      mid.append(center, mobileTools.panel, mobileLayers.panel, mobileProps.panel, mobileTools.tab, mobileLayers.tab, mobileProps.tab, mobileTools.edge, mobileLayers.edge, mobileProps.edge)
       root.append(top, mid, foot)
     } else if (st === 'ps') {
       center.append(docTabs, desk)
