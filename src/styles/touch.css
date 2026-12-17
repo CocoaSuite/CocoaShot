@@ -58,3 +58,12 @@
   .touch-workspace #foot > span:last-child { display:none; }
 }
 @media (prefers-reduced-motion:reduce) { .touch-workspace .touch-panel { transition:none; } }
+
+.touch-workspace .touch-panel { touch-action:pan-y; }
+.touch-workspace .touch-panel input[type=range], .touch-workspace .touch-panel .cw, .touch-workspace .touch-panel canvas { touch-action:none; }
+.touch-workspace .touch-edge { position:absolute; width:28px; z-index:10; touch-action:none; }
+.touch-workspace .touch-edge.tool-panel { left:0; top:12px; bottom:12px; }
+.touch-workspace .touch-edge.layer-panel { right:0; top:12px; height:calc(44% - 18px); }
+.touch-workspace .touch-edge.prop-panel { right:0; bottom:12px; height:calc(56% - 18px); }
+.touch-workspace .touch-empty .touch-edge { display:none!important; }
+@media (max-width:720px){.touch-workspace .touch-edge.tool-panel{bottom:60px}.touch-workspace .touch-edge.layer-panel{height:44%}.touch-workspace .touch-edge.prop-panel{height:44%;bottom:8px}}

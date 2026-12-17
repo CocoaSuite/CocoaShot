@@ -31,6 +31,38 @@ try {
       assert.equal(await page.locator('input[type=file]').count(),0)
       assert.equal(await page.evaluate(()=>window.cocoashot.doc.name),'photo')
       console.log(name + ': attached picker and image decoder fallback passed')
+      // Use the existing editor rather than a mock. Simulate touch with a real touch-capable context.
+      await page.evaluate(()=>{const app=window.cocoashot;window.gestureCounts={undo:0,redo:0};app.undo=()=>window.gestureCounts.undo++;app.redo=()=>window.gestureCounts.redo++})
+      const vp=await page.locator('#desk canvas.view').boundingBox()
+      const cx=vp.x+vp.width/2, cy=vp.y+vp.height/2
+      await page.touchscreen.tap(cx,cy);await page.touchscreen.tap(cx,cy)
+      await page.waitForFunction(()=>window.gestureCounts.undo===1)
+      await page.touchscreen.tap(cx,cy);await page.touchscreen.tap(cx,cy);await page.touchscreen.tap(cx,cy)
+      await page.waitForFunction(()=>window.gestureCounts.redo===1)
+      assert.deepEqual(await page.evaluate(()=>window.gestureCounts),{undo:1,redo:1})
+      const tools=page.locator('#touch-tool-panel')
+      if(await tools.count()){
+        const rect=await tools.boundingBox()
+        // Start on the body (not the grip) and drag horizontally toward the edge.
+        await page.mouse.move(rect.x+rect.width*.65,rect.y+rect.height*.60)
+        await page.mouse.down();await page.mouse.move(rect.x-5,rect.y+rect.height*.60,{steps:10});await page.mouse.up()
+        await page.waitForFunction(()=>document.querySelector('#touch-tool-panel').classList.contains('collapsed'))
+        const edge=page.locator('.touch-edge.tool-panel')
+        const er=await edge.boundingBox()
+        await page.mouse.move(er.x+5,er.y+er.height*.5);await page.mouse.down();await page.mouse.move(er.x+rect.width+50,er.y+er.height*.5,{steps:10});await page.mouse.up()
+        await page.waitForFunction(()=>!document.querySelector('#touch-tool-panel').classList.contains('collapsed'))
+        const slider=page.locator('#touch-layer-panel input[type=range]').first()
+        if(await slider.isVisible()){
+          const sr=await slider.boundingBox()
+          await page.mouse.move(sr.x+sr.width*.8,sr.y+sr.height/2);await page.mouse.down();await page.mouse.move(sr.x+sr.width*.2,sr.y+sr.height/2,{steps:8});await page.mouse.up()
+          assert.equal(await page.locator('#touch-layer-panel').evaluate(e=>e.classList.contains('collapsed')),false)
+        }
+      }
+      await page.locator('#top button[aria-label="Settings"]').click()
+      await page.locator('.set nav button').filter({hasText:'AI models'}).click()
+      await page.locator('.set section .mrow').filter({hasText:'MODNet'}).waitFor()
+      assert.equal(await page.locator('.set section .mrow').count(),3)
+      console.log(name + ': undo/redo taps, floating panels and local AI model manager passed')
     } finally { await browser.close() }
   }
 } finally { server.kill() }

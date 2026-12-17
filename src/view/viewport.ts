@@ -47,6 +47,26 @@ export class Viewport {
   private touchEditing = false
   private multiTouch = false
   private penId: number | null = null
+  private taps: { down:PointerEvent; up:PointerEvent; doc:unknown; tool:string; count:number } | null = null
+  private tapTimer = 0
+  private lastTouch = -Infinity
+  private clearTaps() { clearTimeout(this.tapTimer); this.taps=null }
+  private flushTap() {
+    const t=this.taps; this.clearTaps()
+    if(!t || t.doc!==this.doc || t.tool!==this.app.toolId || this.app.locked) return
+    if(t.count===2) this.app.undo()
+    else if(t.count===3) this.app.redo()
+    else { this.down(t.down,false); this.up(t.up,false) }
+  }
+  private queueTap(down:PointerEvent,up:PointerEvent) {
+    const last=this.taps
+    if(last && (last.doc!==this.doc || last.tool!==this.app.toolId || Math.hypot(up.clientX-last.up.clientX,up.clientY-last.up.clientY)>36)) this.flushTap()
+    const count=(this.taps?.count||0)+1
+    this.taps={down,up,doc:this.doc,tool:this.app.toolId,count}
+    clearTimeout(this.tapTimer)
+    if(count===3) this.flushTap()
+    else this.tapTimer=window.setTimeout(()=>this.flushTap(),300)
+  }
 
   constructor(public app: App, public desk: HTMLElement) {
     this.el = document.createElement('canvas')
@@ -59,16 +79,18 @@ export class Viewport {
     this.el.addEventListener('pointercancel', e => this.pointerEnd(e, true))
     this.el.addEventListener('pointerleave', () => { this.hover = null; this.draw() })
     this.el.addEventListener('wheel', e => this.wheel(e), { passive: false })
-    this.el.addEventListener('dblclick', e => app.tool?.dbl?.(this.pt(e as any)))
+    this.el.addEventListener('dblclick', e => { if(performance.now()-this.lastTouch>600) app.tool?.dbl?.(this.pt(e as any)) })
+    app.on('doc',()=>this.clearTaps()); app.on('tool',()=>this.clearTaps())
     this.el.addEventListener('contextmenu', e => e.preventDefault())
   }
 
   private pointerDown(e: PointerEvent) {
     if (e.pointerType === 'pen') {
       if (this.touches.size) return
-      this.penId = e.pointerId; this.down(e); return
+      this.flushTap(); this.penId = e.pointerId; this.down(e); return
     }
-    if (e.pointerType !== 'touch') { this.down(e); return }
+    if (e.pointerType !== 'touch') { this.flushTap(); this.down(e); return }
+    this.lastTouch=performance.now()
     if (this.penId !== null || !this.doc) return
     this.el.setPointerCapture(e.pointerId)
     this.touches.set(e.pointerId, e)
@@ -80,6 +102,7 @@ export class Viewport {
       if (this.touches.has(first.pointerId)) this.el.setPointerCapture(first.pointerId)
       this.touchEditing = false
     }
+    this.clearTaps()
     this.touchStart = null
     this.multiTouch = true
   }
@@ -103,7 +126,7 @@ export class Viewport {
     }
     if (this.multiTouch || !this.touchStart) return
     if (!this.touchEditing && Math.hypot(e.clientX-this.touchStart.clientX,e.clientY-this.touchStart.clientY) >= 6) {
-      this.down(this.touchStart); this.touchEditing = true
+      this.flushTap(); this.down(this.touchStart); this.touchEditing = true
     }
     if (this.touchEditing) this.move(e)
   }
@@ -115,8 +138,8 @@ export class Viewport {
     if (e.pointerType !== 'touch') { this.up(e); return }
     if (!this.touches.has(e.pointerId)) return
     if (!this.multiTouch && this.touchStart) {
-      if (!cancel && !this.touchEditing) this.down(this.touchStart)
-      if (!cancel || this.touchEditing) this.up(e)
+      if (!cancel && !this.touchEditing) this.queueTap(this.touchStart,e)
+      else if(this.touchEditing) this.up(e)
     }
     if (this.el.hasPointerCapture(e.pointerId)) this.el.releasePointerCapture(e.pointerId)
     this.touches.delete(e.pointerId)
@@ -196,10 +219,10 @@ export class Viewport {
   /** Zooms keeping the given screen point (real, rotated) still. */
   zoomAt(z: number, rx: number, ry: number) { const u = this.unrotate(rx, ry); this.setZoom(z, u.x, u.y) }
 
-  private down(e: PointerEvent) {
+  private down(e: PointerEvent, capture = true) {
     this.el.focus()
     if (!this.doc) return
-    if (!this.el.hasPointerCapture(e.pointerId)) this.el.setPointerCapture(e.pointerId)
+    if (capture && !this.el.hasPointerCapture(e.pointerId)) this.el.setPointerCapture(e.pointerId)
     if (e.button === 1 || this.space || (e.button === 0 && this.app.toolId === 'hand')) {
       this.panning = { x: e.clientX, y: e.clientY, ox: this.ox, oy: this.oy }
       this.el.style.cursor = 'grabbing'
@@ -312,8 +335,8 @@ export class Viewport {
     this.updateCursor(p)
     this.draw()
   }
-  private up(e: PointerEvent) {
-    if (this.el.hasPointerCapture(e.pointerId)) this.el.releasePointerCapture(e.pointerId)
+  private up(e: PointerEvent, capture = true) {
+    if (capture && this.el.hasPointerCapture(e.pointerId)) this.el.releasePointerCapture(e.pointerId)
     if (this.guideDrag) { this.guideEnd(); return }
     if (this.panning) { this.panning = null; this.updateCursor(); return }
     if (this.splitDrag) { this.splitDrag = false; return }

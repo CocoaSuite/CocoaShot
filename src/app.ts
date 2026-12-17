@@ -7,6 +7,7 @@ import { alphaOf, bboxOfAlpha, canvas, ctx2d, Emitter, fitSize, getData } from '
 import { cancelJobs } from './core/jobs'
 import { Viewport } from './view/viewport'
 import { native, downloadLocal, pickLocal, OpenedFile } from './native'
+import { cancelAI } from './core/web-ai'
 import { confirmBox, toast } from './ui/dom'
 import type { Tool } from './tools/types'
 import { tr, trMessage, type LangPref } from './i18n'
@@ -74,6 +75,7 @@ export class App extends Emitter {
     let s: Partial<Settings> = {}
     try { s = JSON.parse(localStorage.getItem('cocoashot.settings') || '{}') } catch {}
     this.settings = { ...DEFAULTS, ...s, shortcuts: { ...(s.shortcuts || {}) }, newImage: { ...DEFAULTS.newImage, ...(s.newImage || {}) }, actions: Array.isArray(s.actions) ? s.actions : [] }
+    if (!native) this.settings.bgModel = 'modnet'
     try { const c = JSON.parse(localStorage.getItem('cocoashot.fgbg') || 'null'); if (c) { this.fg = c[0]; this.bgc = c[1] } } catch {}
     this.applyTheme()
     setInterval(() => this.autosave(), 30000)
@@ -412,7 +414,7 @@ export class App extends Emitter {
 
   async run<T>(label: string, fn: (progress: (p: number | null, detail?: string) => void) => Promise<T>, cancel?: () => void): Promise<T | null> {
     if (this.job) { toast(tr('Please wait for the current task to finish')); return null }
-    this.job = { label, progress: null, detail: '', lock: true, cancel: cancel || (() => { cancelJobs(); native?.aiCancel() }) }
+    this.job = { label, progress: null, detail: '', lock: true, cancel: cancel || (() => { cancelJobs(); cancelAI() }) }
     this.emit('job')
     try {
       return await fn((p, d) => { if (!this.job) return; this.job.progress = p; if (d !== undefined) this.job.detail = d; this.emit('job') })
