@@ -24,8 +24,13 @@ const cache = 'cocoashot-web-' + hash.digest('hex').slice(0, 16)
 const sw = `
 const CACHE = ${JSON.stringify(cache)}
 const FILES = ${JSON.stringify(files.map(file => './' + file))}
-self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES))))
-self.addEventListener('activate', event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('cocoashot-web-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())))
+self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting())))
+self.addEventListener('activate', event => event.waitUntil((async () => {
+  const previous = (await caches.keys()).filter(k => k.startsWith('cocoashot-web-') && k !== CACHE)
+  // Retain the last build for older open editor tabs and their lazy-loaded chunks.
+  await Promise.all(previous.slice(0,-1).map(k => caches.delete(k)))
+  await self.clients.claim()
+})()))
 self.addEventListener('fetch', event => {
   const req = event.request
   if (req.method !== 'GET' || !req.url.startsWith(self.registration.scope)) return
@@ -33,7 +38,20 @@ self.addEventListener('fetch', event => {
     event.respondWith(caches.open(CACHE).then(cache => cache.match('./index.html')).then(hit => hit || fetch(req)))
     return
   }
-  event.respondWith(caches.open(CACHE).then(cache => cache.match(req)).then(hit => hit || fetch(req)))
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE)
+    const hit = await cache.match(req)
+    if (hit) return hit
+    // Old editor tabs may still need assets belonging to the prior build.
+    if (new URL(req.url).pathname.includes('/assets/')) {
+      const previous = (await caches.keys()).filter(k => k.startsWith('cocoashot-web-') && k !== CACHE).reverse()
+      for (const k of previous) {
+        const old = await (await caches.open(k)).match(req)
+        if (old) return old
+      }
+    }
+    return fetch(req)
+  })())
 })
 `
 await writeFile('dist/sw.js', sw)
