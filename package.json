@@ -11,6 +11,7 @@
   "homepage": "https://github.com/CocoaSuite/CocoaShot",
   "scripts": {
     "dev": "vite",
+    "build:web": "vite build && node scripts/web-pwa.mjs",
     "build": "node scripts/shell-id.mjs && vite build",
     "bundle": "node scripts/bundle.mjs",
     "typecheck": "tsc --noEmit",

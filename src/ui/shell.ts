@@ -23,6 +23,8 @@ import { groupKey, noteTool, psDock, psOptions, psStrip, saiBar, saiColor, saiNa
 import { checkForUpdates } from './update'
 import { flipChosen } from '../tools/multi'
 import { tr, tn, tx } from '../i18n'
+import { floatingPanel, touchWorkspace, touchQuery } from './touch'
+import '../styles/touch.css'
 
 export function buildShell(app: App, root: HTMLElement) {
   const run: Record<string, () => void> = {
@@ -238,13 +240,26 @@ export function buildShell(app: App, root: HTMLElement) {
   const sbar = saiBar(app, run), nav = saiNavigator(app), scol = saiColor(app), stiles = saiTools(app), ssizes = saiSizes(app)
   const col1 = h('aside', { id: 'col1' }), col2 = h('aside', { id: 'col2' })
 
+  const phone = matchMedia('(max-width: 720px)').matches
+  const mobileTools = floatingPanel('tool-panel', tr('Tools'), 'paint', -1, phone)
+  const mobileLayers = floatingPanel('layer-panel', tr('Layers'), 'layers', 1, phone)
+  const mobileProps = floatingPanel('prop-panel', tr('Properties'), 'sliders', 1, phone)
   const arrange = () => {
-    const st = app.settings.uiStyle || 'classic'
+    const touch = touchWorkspace()
+    const st = touch ? 'classic' : app.settings.uiStyle || 'classic'
     const r = document.documentElement
     for (const c of ['ui-classic', 'ui-ps', 'ui-sai']) r.classList.toggle(c, c === 'ui-' + st)
+    r.classList.toggle('touch-workspace', touch)
     root.innerHTML = ''
     mid.innerHTML = ''; left.innerHTML = ''; right.innerHTML = ''; center.innerHTML = ''; col1.innerHTML = ''; col2.innerHTML = ''
-    if (st === 'ps') {
+    if (touch) {
+      center.append(docTabs, desk)
+      mobileTools.content.replaceChildren(toolsHead, tools)
+      mobileLayers.content.replaceChildren(layersBox)
+      mobileProps.content.replaceChildren(tabs, insp)
+      mid.append(center, mobileTools.panel, mobileLayers.panel, mobileProps.panel, mobileTools.tab, mobileLayers.tab, mobileProps.tab)
+      root.append(top, mid, foot)
+    } else if (st === 'ps') {
       center.append(docTabs, desk)
       right.append(tabs, insp, layersBox)
       mid.append(strip, center, g2, dock, right)
@@ -286,6 +301,7 @@ export function buildShell(app: App, root: HTMLElement) {
   app.on('tabs', renderTabs)
   app.on('zoom', renderTabs)
   app.on('style', arrange)
+  touchQuery.addEventListener('change', () => { arrange(); app.emit('layers') })
 
   const layout = () => {
     mid.style.setProperty('--sw', app.settings.toolCols === 2 ? '84px' : '48px')
@@ -423,6 +439,7 @@ export function buildShell(app: App, root: HTMLElement) {
   }
   const renderTop = () => {
     const d = app.doc
+    mid.classList.toggle('touch-empty', !d)
     dname.textContent = d ? d.name : ''
     ;(status.lastChild as HTMLElement).textContent = d ? (d.modified ? tr('Edited') : d.projectPath ? tr('Saved') : tr('Not saved')) : ''
     status.hidden = !d
