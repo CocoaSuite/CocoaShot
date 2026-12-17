@@ -106,8 +106,11 @@ export function pickLocal(accept: string): Promise<OpenedFile | null> {
 
 export function downloadLocal(name: string, data: Uint8Array) {
   const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([data as any]))
+  const url = URL.createObjectURL(new Blob([data as any], {type:'application/octet-stream'}))
+  a.href = url
   a.download = name
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000)
+  a.style.display = 'none'
+  document.body.append(a)
+  try { a.click() }
+  finally { a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000) }
 }

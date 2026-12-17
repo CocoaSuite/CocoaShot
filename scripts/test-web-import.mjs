@@ -34,10 +34,27 @@ try {
       assert.equal(await page.locator('input[type=file]').count(),0)
       assert.equal(await page.evaluate(()=>window.cocoashot.doc.name),'photo')
       console.log(name + ': welcome screen, attached picker and decoder fallback passed')
-      await page.evaluate(()=>window.cocoashot.saveProject())
+      // Import can publish the document before its asynchronous job finishes.
       await page.waitForFunction(()=>!window.cocoashot.job)
-      await page.evaluate(()=>window.cocoashot.closeDoc())
-      await page.locator('.welcome-row').filter({hasText:'photo'}).waitFor()
+      const saved=await page.evaluate(()=>window.cocoashot.saveProject())
+      assert.equal(saved,true,'Save project failed: '+await page.locator('#toasts').innerText().catch(()=>'')) 
+      await page.waitForFunction(()=>!window.cocoashot.job)
+      const records=await page.evaluate(()=>new Promise((resolve,reject)=>{
+        const r=indexedDB.open('cocoashot-recent-projects',1)
+        r.onerror=()=>reject(r.error)
+        r.onsuccess=()=>{
+          const db=r.result
+          const q=db.transaction('metadata').objectStore('metadata').getAll()
+          q.onsuccess=()=>{db.close();resolve(q.result.map(x=>({name:x.name,id:x.id})))}
+          q.onerror=()=>{db.close();reject(q.error)}
+        }
+      }))
+      assert.ok(records.some(r=>r.name==='photo'),'No saved photo in local metadata: '+JSON.stringify(records)+'; '+await page.locator('#toasts').innerText().catch(()=>''))
+      assert.equal(await page.evaluate(()=>window.cocoashot.closeDoc()),true,'Close project failed')
+      await page.waitForFunction(()=>window.cocoashot.doc===null)
+      await page.locator('.welcome-card').waitFor()
+      try { await page.locator('.welcome-row').filter({hasText:'photo'}).waitFor({timeout:10000}) }
+      catch(e){throw new Error('Recent project row missing: '+await page.locator('.welcome-list').innerText()+'; '+e.message)}
       await page.locator('.welcome-row').filter({hasText:'photo'}).click()
       await page.waitForFunction(()=>window.cocoashot.doc?.name==='photo')
       // Use the existing editor rather than a mock. Simulate touch with a real touch-capable context.

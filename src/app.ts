@@ -364,11 +364,19 @@ export class App extends Emitter {
     } catch (e: any) { toast(e.message || tr('Could not copy to the clipboard'), { err: true }) }
   }
 
-  private async rememberProject(doc:Doc,data:Uint8Array|ArrayBuffer) {
+  private async rememberProject(doc:Doc,data:Uint8Array|ArrayBuffer):Promise<boolean> {
     try {
-      await storeRecent({id:doc.rid,name:doc.name,at:Date.now(),layers:doc.layers.length,w:doc.w,h:doc.h,thumb:this.thumb(doc)},data)
+      // A thumbnail failure must never stop a project from being stored.
+      let thumb: string | undefined
+      try { thumb=this.thumb(doc) } catch {}
+      await storeRecent({id:doc.rid,name:doc.name,at:Date.now(),layers:doc.layers.length,w:doc.w,h:doc.h,thumb},data)
       this.emit('recent')
-    } catch { toast('Could not keep a browser copy. Keep your downloaded project file.', {err:true}) }
+      return true
+    } catch(e) {
+      console.error('Could not keep browser project copy',e)
+      toast('Could not keep a browser copy. Keep your downloaded project file.', {err:true})
+      return false
+    }
   }
 
   async reopenRecent(id:string,name:string) {
@@ -403,7 +411,12 @@ export class App extends Emitter {
         doc.name = p.split(/[\\/]/).pop()!.replace(/\.cocoashot$/i, '')
         native.addRecent({ name: doc.name + '.cocoashot', path: p, at: Date.now(), thumb: this.thumb() })
         native.clearRecovery(doc.rid)
-      } else { downloadLocal(name, data); await this.rememberProject(doc,data) }
+      } else {
+        // Persist first, even when the browser rejects a synthetic download.
+        const stored=await this.rememberProject(doc,data)
+        try { downloadLocal(name,data) }
+        catch(e) { if(!stored)throw e; toast('Saved locally. Use Save As to download a copy.',{err:true}) }
+      }
       doc.modified = false
       this.hists.get(doc)?.markClean()
       this.saved.set(doc, Date.now())

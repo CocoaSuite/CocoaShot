@@ -24,13 +24,16 @@ export async function listRecent():Promise<RecentProject[]>{
 }
 export async function storeRecent(meta:RecentProject,data:Uint8Array|ArrayBuffer){
   const d=await database();const tx=d.transaction([STORE,META],'readwrite'), finished=done(tx)
-  tx.objectStore(STORE).put(new Blob([data as BlobPart]),meta.id)
+  // Store plain binary data, not a Blob reference (WebKit can lose Blob backing files).
+  const bytes = data instanceof Uint8Array ? new Uint8Array(data).buffer : data.slice(0)
+  tx.objectStore(STORE).put(bytes,meta.id)
   tx.objectStore(META).put(meta)
   await finished
 }
 export async function readRecent(id:string):Promise<ArrayBuffer|null>{
-  const d=await database();const blob=await read(d.transaction(STORE).objectStore(STORE).get(id)) as Blob|undefined
-  return blob?blob.arrayBuffer():null
+  const d=await database();const value=await read(d.transaction(STORE).objectStore(STORE).get(id)) as Blob|ArrayBuffer|undefined
+  // Old versions used Blob records; keep them readable.
+  return value instanceof ArrayBuffer ? value : value ? value.arrayBuffer() : null
 }
 export async function deleteRecent(id:string){
   const d=await database();const tx=d.transaction([STORE,META],'readwrite'), finished=done(tx)
