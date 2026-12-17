@@ -18,14 +18,12 @@ import { transformTool } from './tools/transform'
 import { gradientTool } from './tools/gradient'
 import { native } from './native'
 import { checkForUpdates } from './ui/update'
-import { firstLaunch } from './ui/onboard'
-import { touchWorkspace } from './ui/touch'
 
 const app = new App()
 for (const t of [...selectTools(app), ...cropTools(app), ...expandTools(app), ...bgTools(app), ...highlightTools(app), ...paintTools(app), adjustTool(app), levelsTool(app), curvesTool(app), gradientMapTool(app), alphaTool(app), ...redactTools(app), ...aiTools(app), ...annotateTools(app), ...viewTools(app), filterTool(app), effectsTool(app), transformTool(app), gradientTool(app)]) app.tools.set(t.id, t)
 buildShell(app, document.getElementById('app')!)
 app.setTool('move')
-if (!touchWorkspace()) firstLaunch(app)
+// The new welcome screen is the default entry point. The Help menu still offers the existing tour.
 if (!native && import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(console.warn), { once: true })
 }

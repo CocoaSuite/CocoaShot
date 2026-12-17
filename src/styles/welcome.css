@@ -1,0 +1,41 @@
+/* CocoaShot's original #8AA7D9 brand accent; do not override the editor palette. */
+.welcome-overlay.start{position:fixed;inset:0;z-index:65;background:rgba(0,0,0,.68);display:grid;place-items:center;overflow:auto;padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));overscroll-behavior:contain}
+.welcome-overlay[hidden],.welcome-quick[hidden]{display:none!important}
+.welcome-card{width:min(920px,100%);height:min(550px,calc(100dvh - 60px));min-height:410px;display:grid;grid-template-columns:37.5% minmax(0,1fr);background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 12px 48px #0007}
+.welcome-left{position:relative;display:flex;flex-direction:column;justify-content:space-between;isolation:isolate;min-width:0;padding:27px 26px 23px;color:#f2f2f2;background:#252b24;overflow:auto}
+.welcome-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;z-index:-2}
+.welcome-left::after{content:'';position:absolute;inset:0;z-index:-1;background:#0003;pointer-events:none}
+.welcome-overlay .welcome-brand{font-size:27px;font-weight:600;letter-spacing:-.04em;gap:6px;white-space:nowrap;margin:0;text-shadow:0 1px 5px #0009}
+.welcome-overlay .welcome-brand svg{width:32px;height:36px;flex:none}
+.welcome-brand strong{color:#8AA7D9;font-weight:600}
+.welcome-actions{display:flex;flex-direction:column;gap:9px;margin-top:30px}
+.welcome-actions button{width:100%;min-height:44px;background:#252525f5;color:#f2f2f2;border:1px solid #ffffff24;border-radius:8px;justify-content:center;font-size:15px}
+.welcome-actions button.pri{background:#f2f2f2;color:#111;font-weight:650;border-color:#f2f2f2}
+.welcome-actions button.pri:focus-visible{outline:2px solid #8AA7D9;outline-offset:3px}
+.welcome-actions .welcome-paste{background:#181818c9;font-size:13px;min-height:32px}
+.welcome-actions p{font-size:13px;line-height:1.45;margin:3px 0 0;color:#f2f2f2;text-shadow:0 1px 4px #000;background:#0007;padding:8px 9px;border-radius:5px}
+.welcome-right{padding:27px 27px 18px;display:flex;flex-direction:column;min-width:0;min-height:0;border-left:1px solid var(--line);gap:17px}
+.welcome-right h2{margin:0;color:var(--mute);font-size:14px;font-weight:500;letter-spacing:.065em;text-transform:uppercase}
+.welcome-list{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:9px;overscroll-behavior:contain}
+.welcome-entry{display:flex;align-items:center;gap:6px;min-width:0}
+.welcome-row{flex:1;min-width:0;display:flex;justify-content:flex-start;align-items:center;gap:14px;background:transparent;border:0;text-align:left;padding:4px 5px;border-radius:8px}
+.welcome-row:hover,.welcome-row:focus-visible{background:var(--panel2)}
+.welcome-thumb{width:105px;height:64px;display:grid;place-items:center;flex:none;overflow:hidden;border-radius:6px;background:var(--panel2);border:1px solid var(--line);color:var(--mute)}
+.welcome-thumb img{width:100%;height:100%;object-fit:contain}
+.welcome-row-text{min-width:0;display:flex;flex-direction:column;gap:5px}
+.welcome-row-name{font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.welcome-row-name small{font-size:12px;color:#8AA7D9;font-weight:400;margin-left:6px}
+.welcome-row-meta{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.welcome-empty{color:var(--mute);font-size:14px;line-height:1.5;margin:10px 0}
+.welcome-footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:var(--mute)}
+.welcome-footer label{margin-right:auto;display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
+.welcome-footer input{accent-color:#8AA7D9;width:17px;height:17px;margin:0}
+.welcome-link{border:0;background:transparent;color:var(--mute);padding:8px 4px;font-size:13px}
+.welcome-link:hover{color:var(--fg)}
+.welcome-recovery:empty{display:none}
+.welcome-recover{display:flex;align-items:center;flex-wrap:wrap;gap:7px;font-size:13px}
+.welcome-remove{min-height:36px;color:var(--bad);background:none;border:0}
+.welcome-quick{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;align-content:center;gap:10px;padding:24px}
+@media (pointer:coarse){.welcome-card{width:min(920px,100%)}.welcome-actions button{min-height:46px;font-size:16px}.welcome-footer button{min-height:44px}.welcome-row-name{font-size:17px}.welcome-row-meta,.welcome-footer label{font-size:14px}}
+@media(max-width:650px){.welcome-overlay.start{padding:12px;align-items:center}.welcome-card{height:auto;max-height:calc(100dvh - 32px);min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(120px,1fr);overflow:auto}.welcome-left{min-height:260px;padding:18px}.welcome-actions{margin-top:24px;display:grid;grid-template-columns:1fr 1fr}.welcome-actions .welcome-main,.welcome-actions p{grid-column:1/-1}.welcome-actions .welcome-paste{min-height:44px}.welcome-right{padding:18px;gap:12px;border-left:0;border-top:1px solid var(--line);min-height:180px}.welcome-thumb{width:80px;height:50px}.welcome-row-name{font-size:15px}.welcome-footer{gap:8px}.welcome-list{max-height:35dvh}}
+@media(max-height:500px) and (min-width:651px){.welcome-card{height:calc(100dvh - 32px);min-height:0}.welcome-left,.welcome-right{padding:14px}.welcome-actions{margin-top:10px;gap:5px}.welcome-actions button{min-height:34px}.welcome-actions p{font-size:11px}}
