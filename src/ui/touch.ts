@@ -24,6 +24,7 @@ export function floatingPanel(id: string, label: string, glyph: string, directio
     panel.setAttribute('aria-hidden', String(hide))
     tab.hidden = !hide
     tab.setAttribute('aria-expanded', String(!hide))
+    panel.dispatchEvent(new CustomEvent('panelvisibility', { detail: { collapsed: hide } }))
   }
   set(collapsed)
   function bind(el: HTMLElement, opening: boolean) {

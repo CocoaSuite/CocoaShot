@@ -244,6 +244,14 @@ export function buildShell(app: App, root: HTMLElement) {
   const mobileTools = floatingPanel('tool-panel', tr('Tools'), 'paint', -1, phone)
   const mobileLayers = floatingPanel('layer-panel', tr('Layers'), 'layers', 1, phone)
   const mobileProps = floatingPanel('prop-panel', tr('Properties'), 'sliders', 1, phone)
+  const compact = matchMedia('(max-width: 720px)')
+  const panels = [mobileTools, mobileLayers, mobileProps]
+  for (const p of panels) p.panel.addEventListener('panelvisibility', e => {
+    if (compact.matches && !(e as CustomEvent).detail.collapsed) {
+      for (const other of panels) if (other !== p) other.set(true)
+    }
+  })
+  compact.addEventListener('change', () => { if (compact.matches) for (const p of panels) p.set(true) })
   const arrange = () => {
     const touch = touchWorkspace()
     const st = touch ? 'classic' : app.settings.uiStyle || 'classic'

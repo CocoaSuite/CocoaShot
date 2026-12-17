@@ -74,7 +74,10 @@ export class Viewport {
     this.touches.set(e.pointerId, e)
     if (this.touches.size === 1 && !this.multiTouch) { this.touchStart = e; return }
     if (this.touchEditing && this.touchStart) {
-      this.up(this.touches.get(this.touchStart.pointerId) || this.touchStart)
+      const first = this.touches.get(this.touchStart.pointerId) || this.touchStart
+      this.up(first)
+      // up() ends the tool's stroke and releases capture; the pinch still owns this finger.
+      if (this.touches.has(first.pointerId)) this.el.setPointerCapture(first.pointerId)
       this.touchEditing = false
     }
     this.touchStart = null
@@ -196,7 +199,7 @@ export class Viewport {
   private down(e: PointerEvent) {
     this.el.focus()
     if (!this.doc) return
-    this.el.setPointerCapture(e.pointerId)
+    if (!this.el.hasPointerCapture(e.pointerId)) this.el.setPointerCapture(e.pointerId)
     if (e.button === 1 || this.space || (e.button === 0 && this.app.toolId === 'hand')) {
       this.panning = { x: e.clientX, y: e.clientY, ox: this.ox, oy: this.oy }
       this.el.style.cursor = 'grabbing'

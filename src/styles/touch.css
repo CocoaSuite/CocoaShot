@@ -4,6 +4,7 @@
 .touch-workspace #top { min-height:48px; flex-wrap:wrap; padding:4px 10px; gap:3px; z-index:40; }
 .touch-workspace #top .mt { min-height:36px; padding:4px 6px; }
 .touch-workspace #top .brand { margin-right:4px; }
+.touch-workspace #top .dname { max-width:min(160px,17vw); overflow:hidden; text-overflow:ellipsis; }
 .touch-workspace #top .topc { display:flex!important; }
 .touch-workspace #top .ic { min-width:36px; min-height:36px; justify-content:center; }
 .touch-workspace #top .pri { min-height:36px; }
