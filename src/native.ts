@@ -1,4 +1,4 @@
-export interface OpenedFile { name: string; path?: string; data: ArrayBuffer }
+export interface OpenedFile { name: string; path?: string; data: ArrayBuffer; type?: string }
 
 interface Native {
   platform: string
@@ -56,14 +56,51 @@ export const native: Native | null = (window as any).cocoaNative || null
 export const isDesktop = !!native
 export const isMac = (native?.platform || navigator.platform).toLowerCase().includes('mac')
 
+/** Some iOS browsers require the file input to be attached to the document and
+ * activated synchronously in the original button gesture. Keep it alive until selection. */
+let pendingPicker: (() => void) | null = null
 export function pickLocal(accept: string): Promise<OpenedFile | null> {
-  return new Promise(res => {
-    const i = document.createElement('input')
-    i.type = 'file'
-    i.accept = accept
-    i.onchange = async () => { const f = i.files?.[0]; try { res(f ? { name: f.name, data: await f.arrayBuffer() } : null) } catch { res(null) } }
-    i.addEventListener('cancel', () => res(null), { once: true })
-    i.click()
+  pendingPicker?.()
+  return new Promise((resolve, reject) => {
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.accept = accept
+    input.tabIndex = -1
+    input.setAttribute('aria-hidden', 'true')
+    // Do not use display:none or detach the element: both can break WebKit's picker.
+    Object.assign(input.style, { position: 'fixed', left: '0', top: '0', width: '1px', height: '1px', opacity: '0', pointerEvents: 'none' })
+    let settled = false
+    const cleanup = () => {
+      if (settled) return false
+      settled = true
+      input.remove()
+      if (pendingPicker === cancel) pendingPicker = null
+      return true
+    }
+    const cancel = () => { if (cleanup()) resolve(null) }
+    const fail = (error: unknown) => { if (cleanup()) reject(error) }
+    pendingPicker = cancel
+    input.addEventListener('cancel', cancel, { once: true })
+    input.addEventListener('change', async () => {
+      const file = input.files?.[0]
+      if (!file) return cancel()
+      try {
+        let data: ArrayBuffer
+        try { data = await file.arrayBuffer() }
+        catch {
+          data = await new Promise<ArrayBuffer>((res, rej) => {
+            const reader = new FileReader()
+            reader.onload = () => res(reader.result as ArrayBuffer)
+            reader.onerror = () => rej(reader.error || new Error('Could not read the file'))
+            reader.onabort = () => rej(new Error('File reading was cancelled'))
+            reader.readAsArrayBuffer(file)
+          })
+        }
+        if (cleanup()) resolve({ name: file.name, type: file.type, data })
+      } catch (error) { fail(error) }
+    }, { once: true })
+    document.body.append(input)
+    try { input.click() } catch (error) { fail(error) }
   })
 }
 

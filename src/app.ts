@@ -232,8 +232,10 @@ export class App extends Emitter {
   }
 
   async openDialog(kind?: string) {
-    const f = native ? await native.openDialog(kind) : await pickLocal(kind === 'project' ? '.cocoashot' : 'image/*,.psd,.tif,.tiff,.heic,.heif,.avif,.svg,.ico,.cur,.tga,.cocoashot')
-    if (f) await this.openFile(f)
+    try {
+      const f = native ? await native.openDialog(kind) : await pickLocal(kind === 'project' ? '.cocoashot' : 'image/*,.psd,.tif,.tiff,.heic,.heif,.avif,.svg,.ico,.cur,.tga,.cocoashot')
+      if (f) await this.openFile(f)
+    } catch (e: any) { toast(e.message || tr('Could not open the file'), { err: true }) }
   }
 
   async openFile(f: OpenedFile) {
@@ -246,8 +248,8 @@ export class App extends Emitter {
         const d = await loadProject(f.data, f.name)
         d.projectPath = f.path || null
         this.setDoc(d)
-      } else if (IMAGE_EXT.test(f.name)) {
-        const r = await decodeImage(f.name, f.data)
+      } else if (IMAGE_EXT.test(f.name) || f.type?.startsWith('image/')) {
+        const r = await decodeImage(f.name, f.data, f.type)
         let c = r.canvas
         const lim = this.settings.openLimit
         if (lim && Math.max(c.width, c.height) > lim) {

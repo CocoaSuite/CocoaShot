@@ -5,14 +5,16 @@ import { Blend, cloneAdjust, Doc, Layer, makeLayer, normalizeTree, normFx } from
 import { blendFromPsd, decodeHeic, decodeSvg, decodeTga, encodeAvif, encodeIco, encodePdf, encodePsd } from './formats'
 import { canvas, ctx2d, getData, putData, mkID } from './util'
 import { tr } from '../i18n'
+import { decodeBrowserImage, imageMime } from './browser-image'
 
 export const IMAGE_EXT = /\.(png|jpe?g|jfif|webp|avif|heic|heif|bmp|tiff?|gif|psd|svg|ico|cur|tga)$/i
 
 /** A layer read from a PSD file. Folders have no canvas; parent is the index of the folder in the same list. */
 export interface ImportedLayer { name: string; canvas: HTMLCanvasElement | null; opacity: number; visible: boolean; blend: Blend; folder: boolean; open: boolean; parent: number | null; clip: boolean }
 
-export async function decodeImage(name: string, data: ArrayBuffer): Promise<{ canvas: HTMLCanvasElement; layers?: ImportedLayer[] }> {
+export async function decodeImage(name: string, data: ArrayBuffer, type = ''): Promise<{ canvas: HTMLCanvasElement; layers?: ImportedLayer[] }> {
   const ext = (name.split('.').pop() || '').toLowerCase()
+  if (!IMAGE_EXT.test(name) && /image\/(heic|heif)/i.test(type)) return { canvas: await decodeHeic(data) }
   if (ext === 'heic' || ext === 'heif') return { canvas: await decodeHeic(data) }
   if (ext === 'svg') return { canvas: await decodeSvg(data) }
   if (ext === 'tga') return { canvas: decodeTga(data) }
@@ -50,11 +52,7 @@ export async function decodeImage(name: string, data: ArrayBuffer): Promise<{ ca
     walk(psd.children, null)
     return { canvas: c, layers: layers.some(l => !l.folder) ? layers : undefined }
   }
-  const bmp = await createImageBitmap(new Blob([data]), { colorSpaceConversion: 'default', premultiplyAlpha: 'none' } as any)
-  const c = canvas(bmp.width, bmp.height)
-  ctx2d(c).drawImage(bmp, 0, 0)
-  bmp.close()
-  return { canvas: c }
+  return { canvas: await decodeBrowserImage(new Blob([data], { type: imageMime(ext, type) })) }
 }
 
 export type ExportFormat = 'png' | 'jpg' | 'webp' | 'avif' | 'tiff' | 'bmp' | 'psd' | 'pdf' | 'ico'
@@ -211,7 +209,7 @@ export function pngWithSrgb(png: Uint8Array): Uint8Array {
 }
 
 async function png(c: HTMLCanvasElement) { return new Uint8Array(await (await blob(c, 'image/png')).arrayBuffer()) }
-async function fromPng(b: Uint8Array) { const bm = await createImageBitmap(new Blob([b as any]), { premultiplyAlpha: 'none' } as any); const c = canvas(bm.width, bm.height); ctx2d(c).drawImage(bm, 0, 0); bm.close(); return c }
+async function fromPng(b: Uint8Array) { return decodeBrowserImage(new Blob([b as any], { type: 'image/png' })) }
 
 const LAYER_KEYS = ['id', 'name', 'kind', 'visible', 'locked', 'opacity', 'blend', 'alphaLock', 'clip', 'maskOff', 'maskOpts', 'shape', 'outline', 'adjust', 'bgFor', 'parent', 'collapsed', 'fx'] as const
 
