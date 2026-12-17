@@ -24,7 +24,7 @@ export function welcomeScreen(app:App, desk:HTMLElement, run:Record<string,()=>v
   checkbox.addEventListener('change',()=>{try{localStorage.setItem(KEY,checkbox.checked?'1':'0')}catch{}})
   const manage=h('button',{class:'welcome-link',onclick:()=>{managing=!managing;manage.textContent=managing?'Done':'Manage...';void refresh()}},'Manage...')
   const close=()=>{overlay.hidden=true;quick.hidden=!!app.doc;version++;managing=false;manage.textContent='Manage...'}
-  const picture=h('img',{class:'welcome-photo',src:import.meta.env.BASE_URL+'welcome-cacao.webp',alt:''})
+  const picture=h('picture',{class:'welcome-art'},h('source',{type:'image/avif',srcset:import.meta.env.BASE_URL+'welcome-cacao.avif'}),h('img',{class:'welcome-photo',src:import.meta.env.BASE_URL+'welcome-cacao.webp',alt:''}))
   const wordmark=h('h1',{class:'welcome-brand'},logo(),h('span','Cocoa',h('strong','Shot')))
   const left=h('div',{class:'welcome-left'},picture,wordmark,h('div',{class:'welcome-actions'},
     h('button',{class:'pri welcome-main',onclick:()=>run.newImage()},'+ New project'),
@@ -39,11 +39,11 @@ export function welcomeScreen(app:App, desk:HTMLElement, run:Record<string,()=>v
   document.body.append(overlay)
   function show(){
     if(!overlay.hidden)return
-    quick.hidden=true;overlay.hidden=false;checkbox.checked=skipped();void refresh()
+    quick.hidden=true;overlay.hidden=false;checkbox.checked=skipped();void refresh();requestAnimationFrame(()=>{if(!overlay.hidden)(card.querySelector('.welcome-main') as HTMLElement)?.focus()})
   }
   function sync(){
     if(app.doc){if(!overlay.hidden)close();quick.hidden=true}
-    else if(!skipped()){show();if(!overlay.hidden)void refresh()}
+    else if(!skipped()){if(overlay.hidden)show();else void refresh()}
     else {overlay.hidden=true;quick.hidden=false}
   }
   async function refresh(){
@@ -86,12 +86,10 @@ export function welcomeScreen(app:App, desk:HTMLElement, run:Record<string,()=>v
       }
     }catch(e:any){if(generation===version)list.replaceChildren(h('p',{class:'welcome-empty'},'Recent projects are unavailable: '+(e.message||String(e))))}
   }
-  document.addEventListener('keydown',e=>{if(overlay.hidden||document.querySelector('.modal'))return;if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close()}},true)
+  document.addEventListener('keydown',e=>{if(overlay.hidden||document.querySelector('.modal'))return;if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close()}else if(e.key==='Tab'){const items=Array.from(card.querySelectorAll<HTMLElement>('button:not([disabled]),input:not([disabled])'));if(items.length){const i=items.indexOf(document.activeElement as HTMLElement);if(i<0||(!e.shiftKey&&i===items.length-1)||(e.shiftKey&&i===0)){e.preventDefault();items[e.shiftKey?items.length-1:0].focus()}}}else if(!(e.target instanceof Element&&card.contains(e.target))){e.stopImmediatePropagation()}},true)
   overlay.addEventListener('click',e=>{if(e.target===overlay)close()})
   overlay.addEventListener('dragover',e=>e.preventDefault())
   overlay.addEventListener('drop',async e=>{e.preventDefault();for(const f of Array.from(e.dataTransfer?.files||[]))await app.openFile({name:f.name,type:f.type,path:native?.pathForFile?.(f),data:await f.arrayBuffer()})})
-  app.on('doc',sync)
   app.on('recent',()=>void refresh())
-  sync()
   return {show,sync}
 }
