@@ -61,7 +61,8 @@ export function pickLocal(accept: string): Promise<OpenedFile | null> {
     const i = document.createElement('input')
     i.type = 'file'
     i.accept = accept
-    i.onchange = async () => { const f = i.files?.[0]; res(f ? { name: f.name, data: await f.arrayBuffer() } : null) }
+    i.onchange = async () => { const f = i.files?.[0]; try { res(f ? { name: f.name, data: await f.arrayBuffer() } : null) } catch { res(null) } }
+    i.addEventListener('cancel', () => res(null), { once: true })
     i.click()
   })
 }

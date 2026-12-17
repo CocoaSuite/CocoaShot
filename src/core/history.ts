@@ -3,8 +3,9 @@ import { getData, putData, type Rect } from './util'
 
 interface Entry { label: string; undo: () => void; redo: () => void; size: number }
 
-const LIMIT_BYTES = 1.2e9
-const LIMIT_COUNT = 150
+const mobile = typeof window !== 'undefined' && !(window as any).cocoaNative && (navigator.maxTouchPoints > 1 || matchMedia('(pointer:coarse)').matches)
+const LIMIT_BYTES = mobile ? 96 * 1024 * 1024 : 1.2e9
+const LIMIT_COUNT = mobile ? 50 : 150
 
 /** Bytes held only by one side of a structural step: canvases the step replaced or created. */
 function snapBytes(a: Snap, b: Snap) {

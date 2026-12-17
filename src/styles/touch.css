@@ -1,0 +1,60 @@
+/* Floating iPad/phone shell. All selectors are scoped so Electron retains its existing layouts. */
+.touch-workspace, .touch-workspace body { width:100%; height:100%; overflow:hidden; overscroll-behavior:none; }
+.touch-workspace #app { height:100dvh; grid-template-rows:auto minmax(0,1fr) auto; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.touch-workspace #top { min-height:48px; flex-wrap:wrap; padding:4px 10px; gap:3px; z-index:40; }
+.touch-workspace #top .mt { min-height:36px; padding:4px 6px; }
+.touch-workspace #top .brand { margin-right:4px; }
+.touch-workspace #top .dname { max-width:min(160px,17vw); overflow:hidden; text-overflow:ellipsis; }
+.touch-workspace #top .topc { display:flex!important; }
+.touch-workspace #top .ic { min-width:36px; min-height:36px; justify-content:center; }
+.touch-workspace #top .pri { min-height:36px; }
+.touch-workspace #mid { display:grid; grid-template-columns:minmax(0,1fr)!important; position:relative; isolation:isolate; overflow:hidden; min-height:0; }
+.touch-workspace #center { grid-area:1/1; }
+.touch-workspace #desk { flex:1; }
+.touch-workspace #foot { min-height:26px; }
+.touch-workspace .touch-panel { position:absolute; z-index:10; background:var(--panel); border:1px solid var(--line); border-radius:12px; box-shadow:0 6px 20px #0005; overflow:hidden; display:flex; flex-direction:column; min-height:0; transition:transform .28s cubic-bezier(.2,.8,.2,1), opacity .22s; }
+.touch-workspace .touch-panel-content { flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
+.touch-workspace .touch-panel.tool-panel { left:12px; top:12px; bottom:12px; width:clamp(160px,19vw,210px); --hide-x:calc(-100% - 24px); }
+.touch-workspace .touch-panel.layer-panel { right:12px; top:12px; height:calc(44% - 18px); width:clamp(250px,28vw,320px); --hide-x:calc(100% + 24px); }
+.touch-workspace .touch-panel.prop-panel { right:12px; bottom:12px; height:calc(56% - 18px); width:clamp(250px,28vw,320px); --hide-x:calc(100% + 24px); }
+.touch-workspace .touch-panel.collapsed { transform:translateX(var(--hide-x)); opacity:0; pointer-events:none; }
+.touch-workspace .touch-panel.dragging { transition:none; transform:translateX(var(--swipe-x)); opacity:1; }
+.touch-workspace .touch-grab { display:grid; place-items:center; flex:none; height:24px; width:100%; border:0; background:none; padding:0; touch-action:none; }
+.touch-workspace .touch-grab span { width:34px; height:4px; border-radius:3px; background:var(--mute); opacity:.75; }
+.touch-workspace .touch-tab { position:absolute; z-index:11; min-width:44px; min-height:44px; justify-content:center; background:var(--panel); border:1px solid var(--line); border-radius:10px; box-shadow:0 4px 14px #0004; touch-action:none; }
+.touch-workspace .touch-tab.tool-panel { left:12px; top:12px; }
+.touch-workspace .touch-tab.layer-panel { right:12px; top:12px; }
+.touch-workspace .touch-tab.prop-panel { right:12px; bottom:12px; }
+.touch-workspace .touch-empty .touch-panel, .touch-workspace .touch-empty .touch-tab { display:none!important; }
+.touch-workspace #tools { flex:1; min-height:0; overscroll-behavior:contain; }
+.touch-workspace #tools .tr, .touch-workspace #tools .sub button { min-height:44px; white-space:normal; }
+.touch-workspace #layersBox { min-height:0; border-top:0; }
+.touch-workspace #layersBox .ph { flex-wrap:wrap; padding:4px 8px; }
+.touch-workspace #layersBox .ph button { min-height:32px; min-width:30px; justify-content:center; }
+.touch-workspace .lr { min-height:44px; touch-action:none; }
+.touch-workspace #insp { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; }
+.touch-workspace #insp button, .touch-workspace .tabs button { min-height:36px; white-space:normal; }
+.touch-workspace #insp input[type=range], .touch-workspace #layersBox input[type=range] { height:30px; touch-action:pan-y; }
+.touch-workspace input[type=text], .touch-workspace input[type=number], .touch-workspace textarea, .touch-workspace select { font-size:16px; }
+.touch-workspace .modal { padding:12px; }
+.touch-workspace .modal .box { max-width:100%; max-height:calc(100dvh - 32px); overflow:auto; }
+.touch-workspace .dd { max-height:65dvh; overflow:auto; }
+.touch-workspace .dd button { min-height:40px; }
+.touch-workspace .float { bottom:14px; }
+@media (max-width:720px) {
+  .touch-workspace #top { padding:3px 6px; }
+  .touch-workspace #top .mn .mt { font-size:12px; padding:3px 5px; }
+  .touch-workspace #top .brand { flex-basis:100%; }
+  .touch-workspace #top .brand span { display:inline!important; }
+  .touch-workspace #top .status, .touch-workspace #top .sep, .touch-workspace #top .dname { display:none!important; }
+  .touch-workspace #top .topc [data-fit] { display:none!important; }
+  .touch-workspace #top .topc .ic { min-width:32px; padding:3px; }
+  .touch-workspace #top .dd { position:fixed; left:8px; right:8px; top:100px; min-width:0; }
+  .touch-workspace .touch-panel.tool-panel { width:min(240px,72vw); bottom:60px; }
+  .touch-workspace .touch-panel.layer-panel { width:min(310px,82vw); height:calc(100% - 75px); }
+  .touch-workspace .touch-panel.prop-panel { width:min(310px,82vw); height:calc(100% - 75px); bottom:60px; }
+  .touch-workspace .touch-tab.prop-panel { bottom:8px; }
+  .touch-workspace #foot { font-size:10px; }
+  .touch-workspace #foot > span:last-child { display:none; }
+}
+@media (prefers-reduced-motion:reduce) { .touch-workspace .touch-panel { transition:none; } }

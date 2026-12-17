@@ -108,3 +108,7 @@ New tools are added by writing a `Tool` (see `src/tools/types.ts`) and listing i
 Layers stay in one flat list, `doc.layers`, from bottom to top. A layer in a folder has the folder's id as its `parent`, and every folder sits directly above its contents (`normalizeTree` in `src/core/doc.ts` keeps it that way after each change), so code that only needs the stacking order can ignore folders. New AI models are added to `MODELS` in `electron/ai.mjs`.
 
 See [docs/USER_GUIDE.md](docs/USER_GUIDE.md) and [docs/TESTING.md](docs/TESTING.md).
+
+## Web / iPad preview
+
+Run `npm run dev` for local browser development or `npm run build:web` to produce the offline-capable web build in `dist`. Serve it over HTTPS (or localhost). Production is published by the CocoaSuite website workflow under `shot/editor/` (next to the existing CocoaShot landing page). This repository's web workflow validates the build and produces a downloadable CI artifact; it does not deploy a separate site. The touch workspace shares the desktop tools and project format, with independent floating Tools, Layers and Properties panels. Tap their handles or swipe outward to minimize; tap or drag the edge buttons inward to restore. Two fingers pan/zoom, and Apple Pencil pressure is supported by the existing painting engine. AI remains desktop-only in this first preview. Browser project recovery and large-document tuning are planned separately; save projects explicitly. Do not rely on browser storage as a backup.
