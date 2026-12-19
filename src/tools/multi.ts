@@ -111,3 +111,18 @@ export function flipChosen(app: App, horiz: boolean) {
   doc.structure()
   if (selPart) doc.emit('selection')
 }
+
+/** Prepare every result before replacing any canvas so a failed replay leaves the document intact. */
+export function eraseBatch(doc: Doc, layers: Layer[], replay: (source: HTMLCanvasElement) => HTMLCanvasElement) {
+  const copies = layers.map(l => {
+    const copy = copyCanvas(l.canvas!), x = ctx2d(copy)
+    x.save()
+    x.globalCompositeOperation = 'destination-out'
+    x.drawImage(replay(l.canvas!), 0, 0)
+    x.restore()
+    return copy
+  })
+  layers.forEach((l, i) => { l.canvas = copies[i]; touch(l) })
+  doc.selection = null
+  doc.emit('selection')
+}

@@ -128,12 +128,12 @@ aside{background:var(--panel);min-height:0;min-width:0;overflow:hidden;display:f
 .iconpick button.on{background:var(--selbg);border-color:var(--selbd)}
 .iconpick .art{display:block;width:44px;height:44px}
 .iconpick .art svg{display:block;width:100%;height:100%}
-.sl{display:grid;grid-template-columns:82px minmax(0,1fr) 50px;align-items:center;gap:8px;font-size:12px}
+.sl{display:grid;grid-template-columns:82px minmax(0,1fr) 68px;align-items:center;gap:8px;font-size:12px}
 .sl label{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sl label.rs{cursor:pointer}
 .sl label.rs:hover{color:var(--fg)}
-.sl input[type=number]{padding:2px 4px;text-align:right;font-variant-numeric:tabular-nums;background:transparent;border-color:transparent}
-.sl input[type=number]:hover,.sl input[type=number]:focus{border-color:var(--line)}
+.sl input[type=number],.srow input[type=number]{padding:3px 4px;text-align:right;font-variant-numeric:tabular-nums}
+.sl input[type=number]:focus,.srow input[type=number]:focus{outline:1px solid var(--fg)}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:16px;background:transparent;margin:0;cursor:pointer}
 input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--sel) 0 var(--v,0%),var(--line) var(--v,0%) 100%)}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-4px;border-radius:50%;background:var(--fg);border:0;transition:transform .1s}
@@ -217,12 +217,12 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.2)}
 .rec button{background:none;border:0;justify-content:flex-start;min-height:40px;gap:12px}
 .rec button:hover{background:var(--panel2)}
 .textedit{position:absolute;z-index:6;background:transparent;border:1px dashed var(--sel);outline:0;resize:none;overflow:hidden;padding:0;margin:0;white-space:pre;line-height:1.25}
-#layersBox .sl{grid-template-columns:48px minmax(0,1fr) 50px}
+#layersBox .sl{grid-template-columns:48px minmax(0,1fr) 68px}
 /* Russian labels run longer than English ones: wider label columns, so none is cut short. */
-:lang(ru) .sl{grid-template-columns:100px minmax(0,1fr) 50px}
+:lang(ru) .sl{grid-template-columns:100px minmax(0,1fr) 68px}
 :lang(ru) .fr>label:first-child{flex:0 0 auto;min-width:64px;white-space:nowrap}
-:lang(ru) #layersBox .sl{grid-template-columns:58px minmax(0,1fr) 50px}
-:lang(ru) .srow{grid-template-columns:auto minmax(0,1fr) 48px}
+:lang(ru) #layersBox .sl{grid-template-columns:58px minmax(0,1fr) 68px}
+:lang(ru) .srow{grid-template-columns:auto minmax(0,1fr) 72px 12px}
 :lang(ru) .seg button{padding-left:2px;padding-right:2px}
 :lang(ru) .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
 :lang(ru) .tile{padding:0 2px}
@@ -325,8 +325,7 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.2)}
 .ui-sai .lsub{white-space:pre;display:block}
 .ui-sai .thumb{width:40px;height:30px;border-radius:0}
 .navbox{display:flex;align-items:center;justify-content:center;height:144px;background:var(--desk);border:1px solid var(--line);cursor:crosshair}
-.srow{display:grid;grid-template-columns:40px minmax(0,1fr) 48px;align-items:center;gap:6px;font-size:11px}
-.srow .val{text-align:right}
+.srow{display:grid;grid-template-columns:40px minmax(0,1fr) 72px 12px;align-items:center;gap:6px;font-size:11px}
 .val{height:20px;display:inline-flex;align-items:center;justify-content:flex-end;padding:0 4px;border:1px solid var(--line);border-radius:2px;background:var(--bg);font-size:11px;font-variant-numeric:tabular-nums}
 input.val{text-align:right}
 .ui-sai #col2 .cw canvas{margin:0 auto}
@@ -459,7 +458,7 @@ input.val{text-align:right}
 .gbar{height:22px;border-radius:6px;border:1px solid var(--line)}
 .gstop{display:flex;align-items:center;gap:8px}
 .gstop input[type=color]{width:30px;height:26px;padding:1px;flex:none}
-.gstop .sl{flex:1;min-width:0;grid-template-columns:0 minmax(0,1fr) 50px;gap:0 8px}
+.gstop .sl{flex:1;min-width:0;grid-template-columns:0 minmax(0,1fr) 68px;gap:0 8px}
 .gstop .sl label{visibility:hidden}
 .act{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
 .act:last-child{border-bottom:0}

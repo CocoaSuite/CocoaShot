@@ -101,7 +101,7 @@
 .touch-workspace.ui-sai #insp { flex:1; overflow:auto; }
 .touch-workspace.ui-sai #doctabs { height:40px; }
 .touch-workspace.ui-sai .touch-panel .pt { min-height:26px; }
-.touch-workspace.ui-sai .touch-panel .srow input { touch-action:none; }
+.touch-workspace.ui-sai .touch-panel .srow input[type=range] { touch-action:none; }
 .touch-workspace .touch-panel .ofld { touch-action:none; }
 @media(max-width:720px){
   .touch-workspace.ui-sai .touch-panel.tool-panel { width:min(270px,76vw); }

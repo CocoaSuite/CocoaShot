@@ -1,6 +1,6 @@
 import type { Effects } from './doc'
 import { distanceTo } from './px'
-import { alphaOf, bboxOfAlpha, canvas, ctx2d, hex2rgb, putData, Rect, rectClip, rectPad } from './util'
+import { alphaOf, bboxOfAlpha, canvas, ctx2d, hex2rgb, putData, type Rect, rectClip, rectPad } from './util'
 
 /** How far the effects can reach beyond the layer's pixels. */
 export function fxReach(f: Effects) {

@@ -4,7 +4,7 @@ import { cloneAdjust, cloneFx, Layer, shownLocked, shownVisible, snapshot, subtr
 import { effectiveMask, holdFx, layerFull, touch } from '../core/compose'
 import { flood, morph, gauss } from '../core/px'
 import { canRotate, flatBounds, hitShape, shapeCenter, transformShape, turn } from '../core/shapes'
-import { boundsOf, chosenKey, chosenLayers, chosenName, isMulti, transformable } from './multi'
+import { eraseBatch, boundsOf, chosenKey, chosenLayers, chosenName, isMulti, transformable } from './multi'
 import { alphaOf, bboxOfAlpha, canvas, canvasFromAlpha, copyCanvas, ctx2d, fingerprint, getData, uid, type Rect } from '../core/util'
 import { h, icon, toast } from '../ui/dom'
 import { btn, hint, sec, seg, slider, toggle } from '../ui/controls'
@@ -20,13 +20,24 @@ import { alphaBox, snapTargets } from '../core/snaptargets'
 type Mode = 'new' | 'add' | 'sub' | 'int'
 export const sel = { mode: 'new' as Mode, feather: 0, tol: 32, contiguous: true, sample: true, grow: 4 }
 
-export function applySelection(app: App, mask: HTMLCanvasElement | null, mode: Mode, label: string) {
+type Replay = (source: HTMLCanvasElement) => HTMLCanvasElement
+// Selection canvases are shared with undo snapshots. Keep the recipe with that exact mask.
+const wandReplay = new WeakMap<HTMLCanvasElement, Replay>()
+
+function feather(mask: HTMLCanvasElement, radius: number) {
+  if (!radius) return mask
+  const out = canvas(mask.width, mask.height), x = ctx2d(out)
+  x.filter = `blur(${radius}px)`
+  x.drawImage(mask, 0, 0)
+  return out
+}
+
+export function applySelection(app: App, mask: HTMLCanvasElement | null, mode: Mode, label: string, replay?: Replay, radius = sel.feather) {
   const doc = app.doc!
   const before = snapshot(doc)
   if (!mask) doc.selection = null
   else {
-    let m = mask
-    if (sel.feather > 0) { m = canvas(doc.w, doc.h); const fx = ctx2d(m); fx.filter = `blur(${sel.feather}px)`; fx.drawImage(mask, 0, 0) }
+    const m = feather(mask, radius)
     const res = canvas(doc.w, doc.h), x = ctx2d(res)
     if (mode === 'new' || !doc.selection) { if (mode !== 'sub') x.drawImage(m, 0, 0) }
     else {
@@ -34,6 +45,7 @@ export function applySelection(app: App, mask: HTMLCanvasElement | null, mode: M
       x.globalCompositeOperation = mode === 'add' ? 'source-over' : mode === 'sub' ? 'destination-out' : 'destination-in'
       x.drawImage(m, 0, 0)
     }
+    if (replay && mode === 'new') wandReplay.set(res, replay)
     doc.selection = res
   }
   app.hist!.structural(label, before)
@@ -58,8 +70,9 @@ export function selectionOps(app: App): HTMLElement[] {
   ]
   if (has) {
     out.push(
-      slider(tr('Grow'), () => sel.grow, v => (sel.grow = v), { min: -100, max: 100, unit: 'px' }),
-      h('div', { class: 'g2' }, btn(tr('Grow or shrink'), () => growSel(app, sel.grow)), btn(tr('Smooth edges'), () => featherSel(app, 3))),
+      slider(tr('Radius'), () => sel.grow, v => (sel.grow = v), { min: 1, max: 100, unit: 'px' }),
+      h('div', { class: 'g2' }, btn(tr('Dilate'), () => growSel(app, sel.grow)), btn(tr('Shrink'), () => growSel(app, -sel.grow))),
+      btn(tr('Smooth edges'), () => featherSel(app, 3)),
       h('div', { class: 'g2' }, btn(tr('Delete pixels'), () => deletePixels(app)), btn(tr('Crop to selection'), () => app.emit('crop-to-selection'))))
   }
   return out
@@ -83,13 +96,13 @@ export function invert(app: App) {
 function maskOp(app: App, label: string, fn: (a: Float32Array, w: number, h: number) => Float32Array) {
   const doc = app.doc!
   if (!doc.selection) return
-  const a = alphaOf(doc.selection), f = new Float32Array(a.length)
-  for (let i = 0; i < a.length; i++) f[i] = a[i] / 255
-  const r = fn(f, doc.w, doc.h), u = new Uint8Array(a.length)
-  for (let i = 0; i < a.length; i++) u[i] = Math.max(0, Math.min(255, r[i] * 255))
-  const f0 = sel.feather; sel.feather = 0
-  applySelection(app, canvasFromAlpha(u, doc.w, doc.h), 'new', label)
-  sel.feather = f0
+  const transform = (mask: HTMLCanvasElement) => {
+    const a = alphaOf(mask)
+    const r = fn(Float32Array.from(a, v => v / 255), mask.width, mask.height)
+    return canvasFromAlpha(Uint8Array.from(r, v => Math.max(0, Math.min(255, v * 255))), mask.width, mask.height)
+  }
+  const previous = wandReplay.get(doc.selection)
+  applySelection(app, transform(doc.selection), 'new', label, previous ? src => transform(previous(src)) : undefined, 0)
 }
 export const growSel = (app: App, px: number) => maskOp(app, px >= 0 ? tr('Grow selection') : tr('Shrink selection'), (f, w, h) => morph(f, w, h, px))
 export const featherSel = (app: App, px: number) => maskOp(app, tr('Feather selection'), (f, w, h) => gauss(f, w, h, px))
@@ -136,6 +149,23 @@ export function deletePixels(app: App, label = tr('Delete pixels')) {
   touch(l)
   app.hist!.raster(label, l, 'canvas', r, before)
   doc.changed()
+}
+
+function batchWand(app: App) {
+  const doc = app.doc!
+  if (!doc || !isMulti(doc)) return []
+  const layers = transformable(doc).pixels
+  const replay = doc.selection && wandReplay.get(doc.selection)
+  if (!replay || layers.length < 2) return [hint(tr('Choose multiple unlocked pixel layers and click with the wand in New mode.'))]
+  return [
+    hint(tr('Repeat the wand click and edge adjustments separately on each layer, including hidden layers.')),
+    btn(tr('Delete on {0} layers', layers.length), () => {
+      if (app.doc !== doc || !doc.selection || wandReplay.get(doc.selection) !== replay) return
+      const current = transformable(doc).pixels
+      if (current.length !== layers.length || current.some((l, i) => l !== layers[i])) return
+      void app.hist!.op(tr('Batch wand delete'), () => eraseBatch(doc, layers, replay))
+    })
+  ]
 }
 
 const modeSeg = () => seg<Mode>([['new', tr('New')], ['add', tr('Add')], ['sub', tr('Subtract')], ['int', tr('Intersect')]], () => sel.mode, v => (sel.mode = v))
@@ -577,15 +607,17 @@ export function selectTools(app: App): Tool[] {
       const x = Math.floor(p.x), y = Math.floor(p.y)
       if (x < 0 || y < 0 || x >= doc.w || y >= doc.h) return
       const src = sel.sample ? doc.comp : doc.active?.canvas || doc.comp
-      const d = getData(src).data
-      const m = flood(d, doc.w, doc.h, x, y, sel.tol, sel.contiguous)
-      applySelection(app, canvasFromAlpha(m, doc.w, doc.h), modeFrom(p.e), tr('Magic wand'))
+      const { tol, contiguous, feather: radius } = sel
+      const sample = (c: HTMLCanvasElement) => canvasFromAlpha(
+        flood(getData(c).data, c.width, c.height, x, y, tol, contiguous), c.width, c.height)
+      applySelection(app, sample(src), modeFrom(p.e), tr('Magic wand'), c => feather(sample(c), radius))
     },
     panel: () => h('div', { class: 'ib' }, sec(tr('Magic wand')), hint(tr('Click an area to select similar colours.')), modeSeg(),
       slider(tr('Tolerance'), () => sel.tol, v => (sel.tol = v), { min: 0, max: 255, def: 32 }),
       slider(tr('Feather'), () => sel.feather, v => (sel.feather = v), { min: 0, max: 100, def: 0 }),
       toggle(tr('Connected areas only'), () => sel.contiguous, v => (sel.contiguous = v)),
       toggle(tr('Sample all layers'), () => sel.sample, v => (sel.sample = v)),
+      ...batchWand(app),
       ...selectionOps(app))
   }
 

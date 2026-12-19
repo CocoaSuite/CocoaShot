@@ -1,3 +1,4 @@
+import { sliderNumber } from './controls'
 import type { App } from '../app'
 import type { Tool } from '../tools/types'
 import { GROUPS } from '../tools/types'
@@ -257,15 +258,15 @@ export function saiNavigator(app: App) {
     app.view.draw()
   }
   cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); go(e); const mv = (ev: PointerEvent) => go(ev); cv.addEventListener('pointermove', mv); cv.addEventListener('pointerup', () => cv.removeEventListener('pointermove', mv), { once: true }) })
-  const zr = h('input', { type: 'range', min: -400, max: 500, value: 0, 'aria-label': tr('Zoom') }) as HTMLInputElement
-  const zv = h('span', { class: 'val' })
+  const zr = h('input', { type: 'range', min: -565, max: 500, value: 0, 'aria-label': tr('Zoom') }) as HTMLInputElement
+  const zv = sliderNumber(tr('Zoom'), () => Math.round(app.view.zoom * 1000) / 10, v => app.view.setZoom(v / 100), { min: 2, max: 3200, step: 0.1, unit: '%' })
   zr.addEventListener('input', () => app.view.setZoom(Math.pow(2, +zr.value / 100)))
   const ar = h('input', { type: 'range', min: -180, max: 180, value: 0, 'aria-label': tr('Rotation') }) as HTMLInputElement
-  const av = h('span', { class: 'val' })
+  const av = sliderNumber(tr('Rotation'), () => app.view.angle, v => app.view.setAngle(v), { min: -180, max: 180, unit: '°' })
   ar.addEventListener('input', () => app.view.setAngle(+ar.value))
   const sync = () => {
-    zr.value = String(Math.round(Math.log2(app.view.zoom) * 100)); zv.textContent = Math.round(app.view.zoom * 1000) / 10 + '%'
-    ar.value = String(app.view.angle); av.textContent = app.view.angle + '°'
+    zr.value = String(Math.round(Math.log2(app.view.zoom) * 100)); zv.sync()
+    ar.value = String(app.view.angle); av.sync()
     for (const r of [zr, ar]) r.style.setProperty('--v', ((+r.value - +r.min) / (+r.max - +r.min)) * 100 + '%')
     draw()
   }
@@ -275,8 +276,8 @@ export function saiNavigator(app: App) {
   makeThumb(); sync()
   return h('div', { class: 'pnl' }, ptitle(tr('Navigator')),
     h('div', { class: 'pb' }, h('div', { class: 'navbox' }, cv),
-      h('div', { class: 'srow' }, h('span', tr('Zoom')), zr, zv),
-      h('div', { class: 'srow' }, h('span', tr('Angle')), ar, av)))
+      h('div', { class: 'srow' }, h('span', tr('Zoom')), zr, zv.input, '%'),
+      h('div', { class: 'srow' }, h('span', tr('Angle')), ar, av.input, '°')))
 }
 
 /** Colour panel (SAI style). */

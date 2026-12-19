@@ -73,3 +73,37 @@ test('distance transform measures straight-line distance to the nearest seed', (
   assert.ok(Math.abs(d[0] - 5) < 1e-6)
   assert.ok(distanceTo(() => false, 4, 4).every(v => v > 1e5))
 })
+
+test('batch wand replays each unlocked layer independently and undoes together', async () => {
+  const { eraseBatch, transformable } = await import('../src/tools/multi.ts')
+  const { History } = await import('../src/core/history.ts')
+  const { flood, morph } = await import('../src/core/px.ts')
+  const d = fakeDoc([['a'], ['b'], ['locked'], ['other']])
+  const mask = { width: 5, height: 1 }
+  Object.assign(d, { w: 5, h: 1, comp: mask, selection: mask, activeId: 'a',
+    picked: new Set(['b','locked']), emit() {}, structure() {} })
+  d.layers[2].locked = true
+  const originals = d.layers.map((l,i) => l.canvas = { ...mask, pixels: i ? [8,8,9,9,9] : [1,2,2,2,2] })
+  const hist = new History(d)
+  const previous = globalThis.document
+  try {
+    globalThis.document = { createElement() {
+      const c = { getContext: () => ({ save() {}, restore() {}, drawImage(src) {
+        if (this.globalCompositeOperation === 'destination-out') c.pixels = c.pixels.map((v,i) => src[i] ? 0 : v)
+        else c.pixels = src.pixels.slice()
+      } }) }
+      return c
+    } }
+    await hist.op('batch', () => eraseBatch(d, transformable(d).pixels, src => {
+      const rgba = new Uint8ClampedArray(src.pixels.flatMap(v => [v,0,0,255]))
+      return morph(Float32Array.from(flood(rgba,5,1,0,0,0,true)),5,1,1)
+    }))
+    assert.deepEqual(d.layers.map(l => l.canvas.pixels), [[0,0,2,2,2],[0,0,0,9,9],[8,8,9,9,9],[8,8,9,9,9]])
+    assert.equal(d.selection, null)
+    hist.undo()
+    assert.equal(d.selection, mask)
+    d.layers.forEach((l,i) => assert.equal(l.canvas, originals[i]))
+    hist.redo()
+    assert.deepEqual(d.layers[1].canvas.pixels, [0,0,0,9,9])
+  } finally { globalThis.document = previous }
+})

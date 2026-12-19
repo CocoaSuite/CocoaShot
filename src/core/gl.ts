@@ -1,5 +1,5 @@
-import { Adjust, curveIdentity, LV0 } from './doc'
-import { canvas, ctx2d, getData, putData, Rect } from './util'
+import { type Adjust, curveIdentity, LV0 } from './doc'
+import { canvas, ctx2d, getData, putData, type Rect } from './util'
 import { curvesTable, gauss, gradientTable, levelsIdentity, levelsLUT } from './px'
 import { tr } from '../i18n'
 

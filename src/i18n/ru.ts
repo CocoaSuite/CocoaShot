@@ -484,6 +484,12 @@ export const RU: Record<string, string> = {
   // Filters
   'Gaussian blur': 'Размытие по Гауссу',
   'Softens the whole layer evenly.': 'Равномерно смягчает весь слой.',
+  'Dilate': 'Расширить',
+  'Shrink': 'Сжать',
+  'Choose multiple unlocked pixel layers and click with the wand in New mode.': 'Выберите несколько незаблокированных растровых слоёв и щёлкните палочкой в режиме нового выделения.',
+  'Repeat the wand click and edge adjustments separately on each layer, including hidden layers.': 'Повторить щелчок палочкой и обработку краёв отдельно на каждом слое, включая скрытые.',
+  'Delete on {0} layers': 'Удалить на слоях ({0})',
+  'Batch wand delete': 'Удаление палочкой на нескольких слоях',
   'Radius': 'Радиус',
   'Motion blur': 'Размытие в движении',
   'Blurs in one direction, like a moving camera.': 'Размывает в одном направлении, как при движении камеры.',

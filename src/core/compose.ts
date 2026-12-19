@@ -1,9 +1,9 @@
-import { childrenOf, Doc, fxActive, Layer } from './doc'
+import { childrenOf, Doc, fxActive, type Layer } from './doc'
 import { renderFx } from './fx'
 import { adjustGL, isIdentity } from './gl'
 import { contours, maskPipeline } from './px'
 import { drawShape, fontReady } from './shapes'
-import { canvas, ctx2d, getData, putData, Rect, rectClip, rectPad, rectUnion, alphaOf } from './util'
+import { canvas, ctx2d, getData, putData, type Rect, rectClip, rectPad, rectUnion, alphaOf } from './util'
 
 export interface StrokePreview { layer: Layer; buf: HTMLCanvasElement; alpha: number; op: GlobalCompositeOperation; rect: Rect | null }
 

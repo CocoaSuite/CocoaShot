@@ -435,7 +435,7 @@ export function buildShell(app: App, root: HTMLElement) {
   app.on('tool', () => { renderTools(); renderInsp(); renderFloat() })
   app.on('panel', renderInsp)
   app.on('doc', () => { renderInsp(); renderTop(); renderStart(); renderFoot(); renderFloat() })
-  app.on('layers', () => { if (tab === 'hist' || app.doc?.activeId !== lastActive) renderInsp(); renderFoot(); renderFloat(); renderTop() })
+  app.on('layers', () => { if (tab === 'hist' || app.toolId === 'wand' || app.doc?.activeId !== lastActive) renderInsp(); renderFoot(); renderFloat(); renderTop() })
   app.on('view-settings', () => { if (tab === 'set') renderInsp() })
   app.on('history', () => { renderTop(); if (tab === 'hist') renderInsp() })
   app.on('zoom', () => { renderTop(); renderFoot() })
